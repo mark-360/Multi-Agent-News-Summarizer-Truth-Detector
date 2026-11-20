@@ -269,7 +269,7 @@ def train_one_fold(dev_df, fold, params, device):
     best_metrics = None
     epoch_times = []
 
-    for _ in range(params["epochs"]):
+    for ep in range(params["epochs"]):
         t0 = time.perf_counter()
         model.train()
         for batch in tr_loader:
@@ -285,10 +285,16 @@ def train_one_fold(dev_df, fold, params, device):
             scaler.step(optimizer)
             scaler.update()
             scheduler.step()
-        epoch_times.append(time.perf_counter() - t0)
+        ep_time = time.perf_counter() - t0
+        epoch_times.append(ep_time)
 
         va_probs = predict_probs(model, va_loader, device)
         _, metrics = find_best_threshold(va_df["label"].to_numpy(), va_probs)
+        print(
+            f"    fold {fold} ep {ep + 1}/{params['epochs']}: F1={metrics['f1_pos']:.4f} "
+            f"P={metrics['precision']:.4f} R={metrics['recall']:.4f} thr={metrics['threshold']} ({ep_time:.1f}s)",
+            flush=True,
+        )
         if metrics["f1_pos"] > best_f1:
             best_f1 = metrics["f1_pos"]
             wait = 0
@@ -335,7 +341,8 @@ def run_transformer_cv(dev_df, cfg, overrides, folds, run_name, save_dir=None):
         latencies.append(lat_ms)
         print(
             f"  [{run_name}] fold {k}: F1={metrics['f1_pos']:.4f} P={metrics['precision']:.4f} "
-            f"R={metrics['recall']:.4f} thr={metrics['threshold']} ({ep_sec:.1f}s/ep, {lat_ms:.1f}ms/30)"
+            f"R={metrics['recall']:.4f} thr={metrics['threshold']} ({ep_sec:.1f}s/ep, {lat_ms:.1f}ms/30)",
+            flush=True,
         )
         if metrics["f1_pos"] > best_fold_score:
             best_fold_score = metrics["f1_pos"]
@@ -373,7 +380,8 @@ def run_transformer_cv(dev_df, cfg, overrides, folds, run_name, save_dir=None):
 
     print(
         f"Summary [{run_name}]: OOF F1={oof_metrics['f1_pos']:.4f} P={oof_metrics['precision']:.4f} "
-        f"R={oof_metrics['recall']:.4f} thr={oof_thr} | CV F1={summary['cv_mean_f1_pos']:.4f}±{summary['cv_std_f1_pos']:.4f}"
+        f"R={oof_metrics['recall']:.4f} thr={oof_thr} | CV F1={summary['cv_mean_f1_pos']:.4f}±{summary['cv_std_f1_pos']:.4f}",
+        flush=True,
     )
     return summary
 

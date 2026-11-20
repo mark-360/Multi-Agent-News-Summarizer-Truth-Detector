@@ -23,7 +23,7 @@ mlflow:
 
 training:
   model_name: bert-base-uncased
-  prep_mode: p1
+  prep_mode: p2
   max_len_single: 128
   max_len_context: 256
   epochs: 4
@@ -37,7 +37,7 @@ training:
   focal_gamma: 2.0
 
 grid_search:
-  lrs: [1.0e-5, 2.0e-5, 3.0e-5, 5.0e-5]
+  lrs: [1.0e-5, 2.0e-5, 3.0e-5]
   loss_types: [ce, sqrt_weighted_ce, weighted_ce, focal]
   batch_sizes: [16, 32]
   dropouts: [0.1, 0.2]
