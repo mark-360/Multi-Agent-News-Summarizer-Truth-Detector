@@ -6,6 +6,7 @@ from pathlib import Path
 
 import nltk
 import torch
+from huggingface_hub import hf_hub_download
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 from src.classifier.dataset import clean_text
@@ -47,8 +48,11 @@ def build_contexts(sentences, title_text):
 
 class PropagandaClassifier:
     def __init__(self, model_dir="models/bert_base_p2", device=None, batch_size=32):
-        model_path = Path(model_dir)
-        with open(model_path / "threshold.json", encoding="utf-8") as f:
+        local_path = Path(model_dir)
+        is_local = local_path.exists()
+        source = str(local_path) if is_local else str(model_dir)
+        threshold_file = local_path / "threshold.json" if is_local else hf_hub_download(source, "threshold.json")
+        with open(threshold_file, encoding="utf-8") as f:
             meta = json.load(f)
 
         params = meta["params"]
@@ -62,8 +66,8 @@ class PropagandaClassifier:
         self.device = torch.device(device)
         self.use_cuda = self.device.type == "cuda"
 
-        self.tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True)
-        self.model = AutoModelForSequenceClassification.from_pretrained(model_path, local_files_only=True).to(self.device)
+        self.tokenizer = AutoTokenizer.from_pretrained(source, local_files_only=is_local)
+        self.model = AutoModelForSequenceClassification.from_pretrained(source, local_files_only=is_local).to(self.device)
         self.model.eval()
 
     def _encode_batch(self, batch_sents, batch_ctxs):
