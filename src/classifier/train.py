@@ -236,6 +236,21 @@ def predict_probs(model, loader, device):
     return np.concatenate(probs)
 
 
+def measure_latency(model, loader, device):
+    use_cuda = device.type == "cuda"
+    _ = predict_probs(model, loader, device)  # warmup run so timings exclude init overhead
+    latencies = []
+    for _ in range(5):
+        if use_cuda:
+            torch.cuda.synchronize()  # wait for GPU kernels to finish before stopping timer
+        t0 = time.perf_counter()
+        _ = predict_probs(model, loader, device)
+        if use_cuda:
+            torch.cuda.synchronize()
+        latencies.append((time.perf_counter() - t0) * 1000)
+    return float(np.mean(latencies))
+
+
 def train_one_fold(dev_df, fold, params, device):
     set_seed(params["seed"])
     tr_df = dev_df[dev_df["fold"] != fold].reset_index(drop=True)
@@ -309,21 +324,12 @@ def train_one_fold(dev_df, fold, params, device):
     model.load_state_dict(best_state)
     sample_ds = SentenceDataset(encode_texts(tokenizer, va_df.head(30), params["prep_mode"], max_len), va_df["label"].head(30).to_numpy())
     sample_loader = DataLoader(sample_ds, batch_size=32, shuffle=False, collate_fn=collator)
-    _ = predict_probs(model, sample_loader, device)  # warmup run so timings exclude CUDA init
-    latencies = []
-    for _ in range(5):
-        if use_cuda:
-            torch.cuda.synchronize()  # wait for GPU kernels to finish before stopping timer
-        t0 = time.perf_counter()
-        _ = predict_probs(model, sample_loader, device)
-        if use_cuda:
-            torch.cuda.synchronize()
-        latencies.append((time.perf_counter() - t0) * 1000)
+    lat_ms = measure_latency(model, sample_loader, device)
 
     del model, optimizer, scaler
     if use_cuda:
         torch.cuda.empty_cache()
-    return best_probs, best_metrics, best_state, float(np.mean(epoch_times)), float(np.mean(latencies))
+    return best_probs, best_metrics, best_state, float(np.mean(epoch_times)), lat_ms
 
 
 def run_transformer_cv(dev_df, cfg, overrides, folds, run_name, save_dir=None):
@@ -386,10 +392,71 @@ def run_transformer_cv(dev_df, cfg, overrides, folds, run_name, save_dir=None):
     return summary
 
 
+def evaluate_test(cfg, save_dir, run_name):
+    df = pd.read_csv(cfg["paths"]["processed_csv"], keep_default_na=False)
+    test_df = df[df["split"] == "test"].reset_index(drop=True)
+
+    model_dir = Path("models") / save_dir
+    with open(model_dir / "threshold.json", encoding="utf-8") as f:
+        meta = json.load(f)
+    threshold = float(meta["threshold"])
+    params = meta["params"]
+    prep_mode = params["prep_mode"]
+    max_len = params["max_len_context"] if prep_mode == "p2" else params["max_len_single"]
+
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    tokenizer = AutoTokenizer.from_pretrained(model_dir)
+    model = AutoModelForSequenceClassification.from_pretrained(model_dir).to(device)
+    collator = DataCollatorWithPadding(tokenizer)
+
+    y_true = test_df["label"].to_numpy()
+    test_ds = SentenceDataset(encode_texts(tokenizer, test_df, prep_mode, max_len), y_true)
+    test_loader = DataLoader(test_ds, batch_size=64, shuffle=False, collate_fn=collator)
+    probs = predict_probs(model, test_loader, device)
+    preds = (probs >= threshold).astype(int)
+
+    metrics = {
+        "test_threshold": threshold,
+        "test_f1_pos": float(f1_score(y_true, preds, zero_division=0)),
+        "test_f1_macro": float(f1_score(y_true, preds, average="macro", zero_division=0)),
+        "test_precision": float(precision_score(y_true, preds, zero_division=0)),
+        "test_recall": float(recall_score(y_true, preds, zero_division=0)),
+        "test_accuracy": float(accuracy_score(y_true, preds)),
+        "test_roc_auc": float(roc_auc_score(y_true, probs)),
+        "test_pr_auc": float(average_precision_score(y_true, probs)),
+    }
+
+    sample_ds = SentenceDataset(encode_texts(tokenizer, test_df.head(30), prep_mode, max_len), y_true[:30])
+    sample_loader = DataLoader(sample_ds, batch_size=32, shuffle=False, collate_fn=collator)
+    if device.type == "cuda":
+        metrics["gpu_latency_ms_30"] = measure_latency(model, sample_loader, device)
+    model_cpu = model.to("cpu")
+    metrics["cpu_latency_ms_30"] = measure_latency(model_cpu, sample_loader, torch.device("cpu"))
+
+    with mlflow.start_run(run_name=run_name):
+        mlflow.log_params({**params, "eval_split": "test", "saved_model": str(model_dir)})
+        mlflow.log_metrics(metrics)
+        with tempfile.TemporaryDirectory() as tmp:
+            save_error_analysis(test_df, probs, threshold, tmp)
+            mlflow.log_artifacts(tmp)
+
+    del model, model_cpu
+    if device.type == "cuda":
+        torch.cuda.empty_cache()
+
+    print(
+        f"Test [{run_name}]: F1={metrics['test_f1_pos']:.4f} P={metrics['test_precision']:.4f} "
+        f"R={metrics['test_recall']:.4f} PR-AUC={metrics['test_pr_auc']:.4f} thr={threshold} | "
+        f"GPU={metrics.get('gpu_latency_ms_30', -1):.1f}ms/30 CPU={metrics['cpu_latency_ms_30']:.1f}ms/30",
+        flush=True,
+    )
+    return metrics
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Train and evaluate propaganda classifier.")
     parser.add_argument("--config", default="configs/classifier.yaml")
-    parser.add_argument("--mode", choices=["tfidf", "train", "ablation", "grid1", "grid2"], default="tfidf")
+    parser.add_argument("--mode", choices=["tfidf", "train", "ablation", "grid1", "grid2", "test"], default="tfidf")
     parser.add_argument("--folds", nargs="+", type=int, default=[0, 1, 2, 3, 4])
     parser.add_argument("--model", default=None)
     parser.add_argument("--prep", choices=["p0", "p1", "p2"], default=None)
@@ -429,6 +496,10 @@ if __name__ == "__main__":
         run_tfidf_baseline(dev_df, cfg)
     elif args.mode == "train":
         run_transformer_cv(dev_df, cfg, cli_overrides, args.folds, args.run_name, args.save_dir)
+    elif args.mode == "test":
+        if not args.save_dir:
+            raise ValueError("--save-dir is required when --mode test")
+        evaluate_test(cfg, args.save_dir, args.run_name)
     elif args.mode == "ablation":
         ablation_runs = [
             ("bert-base-uncased", "p0"),
