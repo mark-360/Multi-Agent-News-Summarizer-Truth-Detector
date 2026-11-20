@@ -5,8 +5,8 @@ stages:
     deps:
     - path: configs/classifier.yaml
       hash: md5
-      md5: cb33028889848f7a6492d00701f8907f
-      size: 497
+      md5: 988660ac62cf9759e2b044e7c8f21ae0
+      size: 934
     - path: data/raw/ptc
       hash: md5
       md5: 9b870773db2edd0ba0722dcaff77d2f8.dir
@@ -14,8 +14,8 @@ stages:
       nfiles: 1192
     - path: src/classifier/dataset.py
       hash: md5
-      md5: a6b26ee103075bcf2d47a71d5c0fa41a
-      size: 7823
+      md5: 0150973ea45120756b826adb7cfb106c
+      size: 8009
     outs:
     - path: data/processed/ptc_sentences.csv
       hash: md5
