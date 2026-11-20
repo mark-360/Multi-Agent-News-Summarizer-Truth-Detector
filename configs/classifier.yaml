@@ -4,7 +4,6 @@ paths:
   raw_ptc_dir: data/raw/ptc
   processed_csv: data/processed/ptc_sentences.csv
   split_manifest: data/processed/split_manifest.json
-  audit_report: reports/phase1_data_audit.json
 
 splitting:
   test_size: 0.15
