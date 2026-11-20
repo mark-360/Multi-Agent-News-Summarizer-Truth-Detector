@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# MLflow local store
+mlruns/
+mlflow.db
+mlflow.db-*
+
+# Trained model checkpoints / exports
+models/
+
+# Environment & IDE
+.env
+.venv/
+.vscode/
+.idea/

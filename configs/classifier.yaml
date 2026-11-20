@@ -1,0 +1,24 @@
+seed: 42
+
+paths:
+  raw_ptc_dir: data/raw/ptc
+  processed_csv: data/processed/ptc_sentences.csv
+  split_manifest: data/processed/split_manifest.json
+  audit_report: reports/phase1_data_audit.json
+
+splitting:
+  test_size: 0.15
+  n_folds: 5
+  near_dup_cosine_threshold: 0.85
+  density_bins: 4
+
+preprocessing:
+  min_overlap_chars: 1
+  preserve_case: true
+  strip_wire_prefixes: true
+  context_window: 1
+  include_title_in_context: true
+
+mlflow:
+  tracking_uri: sqlite:///mlflow.db
+  experiment_name: ais477-propaganda-classifier

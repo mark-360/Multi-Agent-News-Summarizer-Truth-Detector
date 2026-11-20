@@ -1,0 +1,6 @@
+outs:
+- md5: 9b870773db2edd0ba0722dcaff77d2f8.dir
+  size: 3165821
+  nfiles: 1192
+  hash: md5
+  path: ptc
