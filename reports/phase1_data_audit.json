@@ -1,0 +1,1259 @@
+{
+  "environment": {
+    "python": "3.11.9",
+    "cuda_available": true,
+    "gpu": {
+      "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "vram_gb": 8.0
+    },
+    "packages": {
+      "torch": "2.5.1+cu121",
+      "transformers": "4.57.6",
+      "datasets": "4.8.5",
+      "mlflow": "3.15.1",
+      "dvc": "3.67.1",
+      "scikit-learn": "1.8.0",
+      "nltk": "3.10.3",
+      "ftfy": "6.3.1",
+      "sentencepiece": "0.2.3",
+      "pytest": "9.0.3"
+    }
+  },
+  "ptc": {
+    "train_articles": 371,
+    "total_sentences": 16673,
+    "title_sentences": 371,
+    "body_sentences": 16302,
+    "positive_sentences": 4753,
+    "negative_sentences": 11920,
+    "positive_ratio": 0.2851,
+    "title_positive_ratio": 0.2965,
+    "body_positive_ratio": 0.2848,
+    "article_density": {
+      "zero_prop_articles": 14,
+      "min": 0.0,
+      "p25": 0.1538,
+      "median": 0.2778,
+      "mean": 0.279,
+      "p75": 0.3929,
+      "max": 0.9091
+    },
+    "raw_span_slice_checks": [
+      {
+        "article_id": "111111111",
+        "start": 265,
+        "end": 323,
+        "text": "The next transmission could be more pronounced or stronger"
+      },
+      {
+        "article_id": "111111111",
+        "start": 1795,
+        "end": 1935,
+        "text": "when (the plague) comes again it starts from more stock, and the magnitude in the next transmission could be higher than the one that we saw"
+      },
+      {
+        "article_id": "111111111",
+        "start": 149,
+        "end": 157,
+        "text": "appeared"
+      },
+      {
+        "article_id": "111111111",
+        "start": 1069,
+        "end": 1091,
+        "text": "a very, very different"
+      },
+      {
+        "article_id": "111111111",
+        "start": 1334,
+        "end": 1462,
+        "text": "He also pointed to the presence of the pneumonic version, which spreads more easily and is more virulent, in the latest outbreak"
+      }
+    ],
+    "dev_partition": {
+      "dev_articles": 75,
+      "template_rows": 1063,
+      "template_unique_articles": 74,
+      "template_technique_values": [
+        "?"
+      ]
+    },
+    "technique_counts": {
+      "Loaded_Language": 2123,
+      "Name_Calling,Labeling": 1058,
+      "Repetition": 621,
+      "Doubt": 493,
+      "Exaggeration,Minimisation": 466,
+      "Appeal_to_fear-prejudice": 294,
+      "Flag-Waving": 229,
+      "Causal_Oversimplification": 209,
+      "Appeal_to_Authority": 144,
+      "Slogans": 129,
+      "Whataboutism,Straw_Men,Red_Herring": 108,
+      "Black-and-White_Fallacy": 107,
+      "Thought-terminating_Cliches": 76,
+      "Bandwagon,Reductio_ad_hitlerum": 72
+    },
+    "near_dup_groups": {
+      "group_155": [
+        "731927633",
+        "732610971"
+      ],
+      "group_177": [
+        "741802985",
+        "741923579"
+      ],
+      "group_327": [
+        "793534424",
+        "793921939"
+      ],
+      "group_335": [
+        "999000125",
+        "999001970"
+      ]
+    }
+  },
+  "token_lengths": {
+    "words_raw": {
+      "p50": 18.0,
+      "p90": 39.0,
+      "p95": 47.0,
+      "p99": 67.0,
+      "max": 129
+    },
+    "words_clean": {
+      "p50": 18.0,
+      "p90": 39.0,
+      "p95": 47.0,
+      "p99": 67.0,
+      "max": 129
+    },
+    "tokenizer_status": "ok (bert-base-cased)",
+    "p1_bert_tokens": {
+      "p50": 26.0,
+      "p90": 54.0,
+      "p95": 65.0,
+      "p99": 93.0,
+      "max": 196
+    },
+    "p2_bert_tokens": {
+      "p50": 106.0,
+      "p90": 162.0,
+      "p95": 184.0,
+      "p99": 229.27999999999884,
+      "max": 349
+    },
+    "p1_gt_128_pct": 0.18,
+    "p2_gt_256_pct": 0.43
+  },
+  "splits": {
+    "dev_test_article_overlap": 0,
+    "max_fold_article_overlap": 0,
+    "test": {
+      "articles": 56,
+      "sentences": 2739,
+      "pos_sentences": 760,
+      "pos_ratio": 0.2775
+    },
+    "folds": {
+      "fold_0": {
+        "articles": 63,
+        "sentences": 3128,
+        "pos_sentences": 998,
+        "pos_ratio": 0.3191
+      },
+      "fold_1": {
+        "articles": 63,
+        "sentences": 3014,
+        "pos_sentences": 725,
+        "pos_ratio": 0.2405
+      },
+      "fold_2": {
+        "articles": 64,
+        "sentences": 2481,
+        "pos_sentences": 725,
+        "pos_ratio": 0.2922
+      },
+      "fold_3": {
+        "articles": 63,
+        "sentences": 2394,
+        "pos_sentences": 728,
+        "pos_ratio": 0.3041
+      },
+      "fold_4": {
+        "articles": 62,
+        "sentences": 2917,
+        "pos_sentences": 817,
+        "pos_ratio": 0.2801
+      }
+    }
+  },
+  "probel": {
+    "dataset_id": "QCRI/ProBel",
+    "repo_size_mb": 94.51,
+    "tags": [
+      "task_categories:text-classification",
+      "task_categories:token-classification",
+      "task_categories:text-generation",
+      "language:ar",
+      "language:en",
+      "license:cc-by-nc-sa-4.0",
+      "size_categories:10K<n<100K",
+      "format:json",
+      "modality:text",
+      "library:datasets",
+      "library:pandas",
+      "library:polars",
+      "library:mlcroissant",
+      "arxiv:2608.22388",
+      "region:us",
+      "propaganda-detection",
+      "persuasion-techniques",
+      "span-identification",
+      "explainability",
+      "news",
+      "social-media"
+    ],
+    "readme_excerpt": "---\nlicense: cc-by-nc-sa-4.0\nlanguage:\n- ar\n- en\ntask_categories:\n- text-classification\n- token-classification\n- text-generation\ntags:\n- propaganda-detection\n- persuasion-techniques\n- span-identification\n- explainability\n- news\n- social-media\nsize_categories:\n- 10K<n<100K\nconfigs:\n- config_name: arabic\n  data_files:\n  - split: train\n    path: arabic/train.jsonl\n  - split: validation\n    path: arabic/dev.jsonl\n  - split: test\n    path: arabic/test.jsonl\n- config_name: english\n  data_files:\n  - split: train\n    path: english/train.jsonl\n  - split: validation\n    path: english/dev.jsonl\n  - split: test\n    path: english/test.jsonl\n---\n\n# ProBel: A Bilingual Benchmark for Explainable Propaganda Detection\n\nArabic and English news sentences and social-media posts, each annotated with a\n**binary** propaganda label, **23 fine-grained techniques** mapped to **6 coarse\ncategories**, **technique-labeled character spans**, and a **reference\nexplanation** in the input's language.\n\nCompanion resources: [code](https://github.com/MohamedBayan/ProBel) \u00b7\n[model](https://huggingface.co/QCRI/ProBel-MTL) \u00b7\npaper: *ProBel: Propaganda Detection with Techniques, Spans, and Explanations*\n(arXiv preprint; the link will be added here once the listing is live).\n\n**Content warning:** the data contains propagandistic and potentially offensive\nnews and social-media content.\n\n## Loading\n\n```python\nfrom datasets import load_dataset\n\nar = load_dataset(\"QCRI/ProBel\", \"arabic\")    # train / validation / test\nen = load_dataset(\"QCRI/ProBel\", \"english\")\n\nrow = ar[\"test\"][0]\nrow[\"text\"]               # the sentence\nrow[\"binary\"]             # True iff any technique is annotated\nrow[\"techniques\"]         # fine-grained technique names, [] if none\nrow[\"coarse_categories\"]  # their coarse groups\nrow[\"spans\"]              # [{\"technique\", \"text\", \"start\", \"end\"}, ...]\nrow[\"explanation\"]        # reference explanation, in the input's language\n\n# e.g. all propagandistic test sentences with their spans\nprop = en[\"test\"].filter(lambda r: r[\"binary\"])\n```\n\nThe `validation` split corresponds to the `dev` files.\n\n## Files\n\n```\nLICENSE                  # CC BY-NC-SA 4.0\nlabel_taxonomy.json      # 23 techniques -> 6 coarse categories\narabic/{train,dev,test}.jsonl\nenglish/{train,dev,test}.jsonl\n```\n\nUTF-8, one JSON object per line, identical schema in every split.\n\n## Schema\n\nEvery annotation is available twice: as a flat top-level field (use these) and\ninside the original nested `annotations` object (kept for completeness; there\n`techniques` is called `multilabel` and `coarse_categories` is called `coarse`).\n\n| Field | Type | Meaning |\n|---|---|---|\n| `id` | str | source-derived identifier |\n| `text` | str | the sentence / post |\n| `language`, `split` | str | `arabic`/`english`, `train`/`dev`/`test` |\n| `source_type`, `source_dataset` | str | `news`/`tweet`, originating collection |\n| `binary` | bool | `true` iff at least one technique is annotated |\n| `techniques` | list[str] | fine-grained techn",
+    "configs": [
+      "arabic",
+      "english"
+    ],
+    "status": "loaded",
+    "chosen_config": "english",
+    "splits": {
+      "train": {
+        "num_rows": 20077,
+        "columns": {
+          "id": "Value('string')",
+          "text": "Value('string')",
+          "language": "Value('string')",
+          "split": "Value('string')",
+          "source_type": "Value('string')",
+          "source_dataset": "Value('string')",
+          "binary": "Value('bool')",
+          "techniques": "List(Value('string'))",
+          "coarse_categories": "List(Value('string'))",
+          "spans": "List({'technique': Value('string'), 'text': Value('string'), 'start': Value('int64'), 'end': Value('int64')})",
+          "explanation": "Value('string')",
+          "metadata": "{'page_date': Value('string'), 'page_domain': Value('string'), 'page_id': Value('string'), 'page_title': Value('string'), 'page_url': Value('string')}",
+          "annotations": "{'binary': Value('bool'), 'multilabel': List(Value('string')), 'coarse': List(Value('string')), 'spans': List({'technique': Value('string'), 'text': Value('string'), 'start': Value('int64'), 'end': Value('int64')}), 'explanation': Value('string')}"
+        },
+        "label_distributions": {
+          "source_dataset": {
+            "EN_merged": 20077
+          },
+          "binary": {
+            "False": 14439,
+            "True": 5638
+          }
+        }
+      },
+      "validation": {
+        "num_rows": 2567,
+        "columns": {
+          "id": "Value('string')",
+          "text": "Value('string')",
+          "language": "Value('string')",
+          "split": "Value('string')",
+          "source_type": "Value('string')",
+          "source_dataset": "Value('string')",
+          "binary": "Value('bool')",
+          "techniques": "List(Value('string'))",
+          "coarse_categories": "List(Value('string'))",
+          "spans": "List({'technique': Value('string'), 'text': Value('string'), 'start': Value('int64'), 'end': Value('int64')})",
+          "explanation": "Value('string')",
+          "metadata": "{'page_date': Value('string'), 'page_domain': Value('string'), 'page_id': Value('string'), 'page_title': Value('string'), 'page_url': Value('string')}",
+          "annotations": "{'binary': Value('bool'), 'multilabel': List(Value('string')), 'coarse': List(Value('string')), 'spans': List({'technique': Value('string'), 'text': Value('string'), 'start': Value('int64'), 'end': Value('int64')}), 'explanation': Value('string')}"
+        },
+        "label_distributions": {
+          "source_dataset": {
+            "EN_merged": 2567
+          },
+          "binary": {
+            "False": 1855,
+            "True": 712
+          }
+        }
+      },
+      "test": {
+        "num_rows": 3993,
+        "columns": {
+          "id": "Value('string')",
+          "text": "Value('string')",
+          "language": "Value('string')",
+          "split": "Value('string')",
+          "source_type": "Value('string')",
+          "source_dataset": "Value('string')",
+          "binary": "Value('bool')",
+          "techniques": "List(Value('string'))",
+          "coarse_categories": "List(Value('string'))",
+          "spans": "List({'technique': Value('string'), 'text': Value('string'), 'start': Value('int64'), 'end': Value('int64')})",
+          "explanation": "Value('string')",
+          "metadata": "{'page_date': Value('string'), 'page_domain': Value('string'), 'page_id': Value('string'), 'page_title': Value('string'), 'page_url': Value('string')}",
+          "annotations": "{'binary': Value('bool'), 'multilabel': List(Value('string')), 'coarse': List(Value('string')), 'spans': List({'technique': Value('string'), 'text': Value('string'), 'start': Value('int64'), 'end': Value('int64')}), 'explanation': Value('string')}"
+        },
+        "label_distributions": {
+          "source_dataset": {
+            "EN_merged": 3993
+          },
+          "binary": {
+            "False": 2884,
+            "True": 1109
+          }
+        }
+      }
+    },
+    "sample_rows_20": [
+      {
+        "id": "EN_758386255_81",
+        "text": "Note the language used here:\nIf the situation of incapacity is irreversible, the solution, as painful as it is necessary, is the suppression of the monastery.",
+        "language": "english",
+        "split": "train",
+        "source_type": "news",
+        "source_dataset": "EN_merged",
+        "binary": false,
+        "techniques": [],
+        "coarse_categories": [],
+        "spans": [],
+        "explanation": "The sentence neutrally describes a conditional administrative measure\u2014closing a monastery if incapacity proves permanent\u2014without urging readers to adopt a belief, attacking an opponent, or employing emotional slogans; it simply states a pos...",
+        "metadata": {
+          "page_date": "",
+          "page_domain": "",
+          "page_id": "EN_758386255.txt",
+          "page_title": "",
+          "page_url": ""
+        },
+        "annotations": {
+          "binary": false,
+          "multilabel": [],
+          "coarse": [],
+          "spans": [],
+          "explanation": "The sentence neutrally describes a conditional administrative measure\u2014closing a monastery if incapacity proves permanent\u2014without urging readers to adopt a belief, attacking an opponent, or employing emotional slogans; it simply states a possible outcome, acknowledging its difficulty, and offers no broader ideological agenda, persuasion tactics, or selective facts, so it functions as straightforward information rather than propaganda."
+        }
+      },
+      {
+        "id": "EN_766942310_26",
+        "text": "This is a very real threat \u2013 one that is largely immune to attack from the air.",
+        "language": "english",
+        "split": "train",
+        "source_type": "news",
+        "source_dataset": "EN_merged",
+        "binary": true,
+        "techniques": [
+          "Appeal_to_Fear-Prejudice"
+        ],
+        "coarse_categories": [
+          "Justification"
+        ],
+        "spans": [
+          {
+            "technique": "Appeal_to_Fear-Prejudice",
+            "text": "a very real threat",
+            "start": 8,
+            "end": 26
+          }
+        ],
+        "explanation": "The paragraph frames an unspecified target as an urgent, almost unstoppable menace, using ominous wording to provoke fear and urgency rather than providing facts or context\u2014classic Appeal to Fear designed to sway opinion through alarm inste...",
+        "metadata": {
+          "page_date": "",
+          "page_domain": "",
+          "page_id": "EN_766942310.txt",
+          "page_title": "",
+          "page_url": ""
+        },
+        "annotations": {
+          "binary": true,
+          "multilabel": [
+            "Appeal_to_Fear-Prejudice"
+          ],
+          "coarse": [
+            "Justification"
+          ],
+          "spans": [
+            {
+              "technique": "Appeal_to_Fear-Prejudice",
+              "text": "a very real threat",
+              "start": 8,
+              "end": 26
+            }
+          ],
+          "explanation": "The paragraph frames an unspecified target as an urgent, almost unstoppable menace, using ominous wording to provoke fear and urgency rather than providing facts or context\u2014classic Appeal to Fear designed to sway opinion through alarm instead of information."
+        }
+      },
+      {
+        "id": "EN_699478811_3",
+        "text": "Designating the IRGC as a terrorist organization and imposing new sanctions for its aggressive actions in the region is not a restoration of the sanctions lifted by the Obama administration as part of its disastrous nuclear deal with Iran.",
+        "language": "english",
+        "split": "train",
+        "source_type": "news",
+        "source_dataset": "EN_merged",
+        "binary": false,
+        "techniques": [],
+        "coarse_categories": [],
+        "spans": [],
+        "explanation": "The sentence primarily offers a factual clarification\u2014distinguishing new IRGC sanctions from those tied to the JCPOA\u2014and backs it with a policy critique (\u201cdisastrous nuclear deal\u201d) rather than employing systematic emotional appeals, dehuman...",
+        "metadata": {
+          "page_date": "",
+          "page_domain": "",
+          "page_id": "EN_699478811.txt",
+          "page_title": "",
+          "page_url": ""
+        },
+        "annotations": {
+          "binary": false,
+          "multilabel": [],
+          "coarse": [],
+          "spans": [],
+          "explanation": "The sentence primarily offers a factual clarification\u2014distinguishing new IRGC sanctions from those tied to the JCPOA\u2014and backs it with a policy critique (\u201cdisastrous nuclear deal\u201d) rather than employing systematic emotional appeals, dehumanization, or calls to action. It identifies no enemy group for broad blame, spreads no falsehoods, and does not try to mobilize readers toward a specific behavior; instead it states a viewpoint on diplomatic strategy using recognizably political language. Because it conveys information and opinion without manipulative techniques typical of propaganda\u2014such as fabricated evidence, slogans, or coercive persuasion\u2014it is not propagandistic overall."
+        }
+      },
+      {
+        "id": "EN_782017101_70",
+        "text": "Those who love our Holy Mother \u2013 those who want to protect her boys and men from all the McCarricks and their perverse appetites \u2013 mustn't be deceived into thinking this is a small or an isolated issue.",
+        "language": "english",
+        "split": "train",
+        "source_type": "news",
+        "source_dataset": "EN_merged",
+        "binary": true,
+        "techniques": [
+          "Loaded_Language"
+        ],
+        "coarse_categories": [
+          "Manipulative_Wording"
+        ],
+        "spans": [
+          {
+            "technique": "Loaded_Language",
+            "text": "perverse",
+            "start": 110,
+            "end": 118
+          }
+        ],
+        "explanation": "By invoking \"our Holy Mother,\" warning of menacing predators, and branding their desires as \"perverse appetites,\" the paragraph employs highly emotive, moralistic language that frames the situation as a looming, widespread threat. These loa...",
+        "metadata": {
+          "page_date": "",
+          "page_domain": "",
+          "page_id": "EN_782017101.txt",
+          "page_title": "",
+          "page_url": ""
+        },
+        "annotations": {
+          "binary": true,
+          "multilabel": [
+            "Loaded_Language"
+          ],
+          "coarse": [
+            "Manipulative_Wording"
+          ],
+          "spans": [
+            {
+              "technique": "Loaded_Language",
+              "text": "perverse",
+              "start": 110,
+              "end": 118
+            }
+          ],
+          "explanation": "By invoking \"our Holy Mother,\" warning of menacing predators, and branding their desires as \"perverse appetites,\" the paragraph employs highly emotive, moralistic language that frames the situation as a looming, widespread threat. These loaded terms steer readers toward alarm and protective outrage, replacing balanced evaluation with visceral reaction\u2014thus making the passage propagandistic overall."
+        }
+      },
+      {
+        "id": "EN_711566593_16",
+        "text": "The verdict, Wohl said, was \"an utter and complete and total failure by the prosecutor.\"",
+        "language": "english",
+        "split": "train",
+        "source_type": "news",
+        "source_dataset": "EN_merged",
+        "binary": true,
+        "techniques": [
+          "Loaded_Language"
+        ],
+        "coarse_categories": [
+          "Manipulative_Wording"
+        ],
+        "spans": [
+          {
+            "technique": "Loaded_Language",
+            "text": "utter and complete and total failure",
+            "start": 32,
+            "end": 68
+          }
+        ],
+        "explanation": "The paragraph relies on a single, highly charged quote that labels the prosecutor\u2019s performance as an \"utter and complete and total failure,\" using exaggerated, absolute wording to sway readers emotionally. By substituting inflammatory lang...",
+        "metadata": {
+          "page_date": "",
+          "page_domain": "",
+          "page_id": "EN_711566593.txt",
+          "page_title": "",
+          "page_url": ""
+        },
+        "annotations": {
+          "binary": true,
+          "multilabel": [
+            "Loaded_Language"
+          ],
+          "coarse": [
+            "Manipulative_Wording"
+          ],
+          "spans": [
+            {
+              "technique": "Loaded_Language",
+              "text": "utter and complete and total failure",
+              "start": 32,
+              "end": 68
+            }
+          ],
+          "explanation": "The paragraph relies on a single, highly charged quote that labels the prosecutor\u2019s performance as an \"utter and complete and total failure,\" using exaggerated, absolute wording to sway readers emotionally. By substituting inflammatory language for factual argument, it frames the outcome as unquestionably disastrous without offering any supporting details, making the passage propagandistic."
+        }
+      },
+      {
+        "id": "EN_731511020_15",
+        "text": "We thought that once the vortex got too close to the equator, it would break up and perhaps create a spectacular outburst of cloud activity.\"",
+        "language": "english",
+        "split": "train",
+        "source_type": "news",
+        "source_dataset": "EN_merged",
+        "binary": false,
+        "techniques": [],
+        "coarse_categories": [],
+        "spans": [],
+        "explanation": "The sentence simply relays a scientist\u2019s tentative hypothesis about atmospheric behavior, using cautious words like \u201cthought\u201d and \u201cperhaps.\u201d It conveys no moral judgment, political stance, or emotional appeal, nor does it target a group or ...",
+        "metadata": {
+          "page_date": "",
+          "page_domain": "",
+          "page_id": "EN_731511020.txt",
+          "page_title": "",
+          "page_url": ""
+        },
+        "annotations": {
+          "binary": false,
+          "multilabel": [],
+          "coarse": [],
+          "spans": [],
+          "explanation": "The sentence simply relays a scientist\u2019s tentative hypothesis about atmospheric behavior, using cautious words like \u201cthought\u201d and \u201cperhaps.\u201d It conveys no moral judgment, political stance, or emotional appeal, nor does it target a group or urge specific action. The language is neutral and descriptive, focused solely on explaining a possible natural process, so it serves informative, not persuasive, purposes."
+        }
+      },
+      {
+        "id": "EN_759478604_80",
+        "text": "\"One other thing that is very striking to me is the complete loss of our rights.",
+        "language": "english",
+        "split": "train",
+        "source_type": "news",
+        "source_dataset": "EN_merged",
+        "binary": true,
+        "techniques": [
+          "Loaded_Language"
+        ],
+        "coarse_categories": [
+          "Manipulative_Wording"
+        ],
+        "spans": [
+          {
+            "technique": "Loaded_Language",
+            "text": "complete loss of our rights",
+            "start": 52,
+            "end": 79
+          }
+        ],
+        "explanation": "By declaring a sweeping \"complete loss of our rights,\" the paragraph employs exaggerated, emotionally charged language to trigger fear and anger, substituting alarmism for evidence and thus functioning as propaganda.",
+        "metadata": {
+          "page_date": "",
+          "page_domain": "",
+          "page_id": "EN_759478604.txt",
+          "page_title": "",
+          "page_url": ""
+        },
+        "annotations": {
+          "binary": true,
+          "multilabel": [
+            "Loaded_Language"
+          ],
+          "coarse": [
+            "Manipulative_Wording"
+          ],
+          "spans": [
+            {
+              "technique": "Loaded_Language",
+              "text": "complete loss of our rights",
+              "start": 52,
+              "end": 79
+            }
+          ],
+          "explanation": "By declaring a sweeping \"complete loss of our rights,\" the paragraph employs exaggerated, emotionally charged language to trigger fear and anger, substituting alarmism for evidence and thus functioning as propaganda."
+        }
+      },
+      {
+        "id": "EN_783702663_198",
+        "text": "And the truth about our situation is revealed in that still-hidden part of the Secret to whose contents Pope Benedict alluded during his pilgrimage to Fatima in 2010, identifying elements that do not appear at all in the obscure vision publ...",
+        "language": "english",
+        "split": "train",
+        "source_type": "news",
+        "source_dataset": "EN_merged",
+        "binary": true,
+        "techniques": [
+          "Loaded_Language"
+        ],
+        "coarse_categories": [
+          "Manipulative_Wording"
+        ],
+        "spans": [
+          {
+            "technique": "Loaded_Language",
+            "text": "the sufferings of the Church",
+            "start": 567,
+            "end": 595
+          }
+        ],
+        "explanation": "The paragraph invokes a \"still-hidden\" Fatima secret, unnamed Vatican officials, and \"homosexual corruption\" to suggest a dramatic, concealed crisis inside the Church. By stressing secrecy, betrayal, and \"sufferings,\" it uses loaded languag...",
+        "metadata": {
+          "page_date": "",
+          "page_domain": "",
+          "page_id": "EN_783702663.txt",
+          "page_title": "",
+          "page_url": ""
+        },
+        "annotations": {
+          "binary": true,
+          "multilabel": [
+            "Loaded_Language"
+          ],
+          "coarse": [
+            "Manipulative_Wording"
+          ],
+          "spans": [
+            {
+              "technique": "Loaded_Language",
+              "text": "the sufferings of the Church",
+              "start": 567,
+              "end": 595
+            }
+          ],
+          "explanation": "The paragraph invokes a \"still-hidden\" Fatima secret, unnamed Vatican officials, and \"homosexual corruption\" to suggest a dramatic, concealed crisis inside the Church. By stressing secrecy, betrayal, and \"sufferings,\" it uses loaded language, insinuation, and appeals to fear and moral outrage to paint an alarming narrative without providing concrete evidence, steering readers toward a predetermined, negative judgment of Church authorities."
+        }
+      },
+      {
+        "id": "EN_817408115_61",
+        "text": "Theresa May has shown she is desperate for a 'deal' whereas in fact, the ones who really need an agreement to provide continued unfettered access to lucrative UK markets, are the EU.",
+        "language": "english",
+        "split": "train",
+        "source_type": "news",
+        "source_dataset": "EN_merged",
+        "binary": true,
+        "techniques": [
+          "Loaded_Language"
+        ],
+        "coarse_categories": [
+          "Manipulative_Wording"
+        ],
+        "spans": [
+          {
+            "technique": "Loaded_Language",
+            "text": "desperate",
+            "start": 29,
+            "end": 38
+          },
+          {
+            "technique": "Loaded_Language",
+            "text": "lucrative",
+            "start": 149,
+            "end": 158
+          }
+        ],
+        "explanation": "The sentence relies on emotive adjectives (\"desperate,\" \"lucrative\") to cast May as weak and the EU as covetous, implicitly asserting that the EU, not the UK, really needs a deal. These loaded words shape readers\u2019 perceptions without eviden...",
+        "metadata": {
+          "page_date": "",
+          "page_domain": "",
+          "page_id": "EN_817408115.txt",
+          "page_title": "",
+          "page_url": ""
+        },
+        "annotations": {
+          "binary": true,
+          "multilabel": [
+            "Loaded_Language"
+          ],
+          "coarse": [
+            "Manipulative_Wording"
+          ],
+          "spans": [
+            {
+              "technique": "Loaded_Language",
+              "text": "desperate",
+              "start": 29,
+              "end": 38
+            },
+            {
+              "technique": "Loaded_Language",
+              "text": "lucrative",
+              "start": 149,
+              "end": 158
+            }
+          ],
+          "explanation": "The sentence relies on emotive adjectives (\"desperate,\" \"lucrative\") to cast May as weak and the EU as covetous, implicitly asserting that the EU, not the UK, really needs a deal. These loaded words shape readers\u2019 perceptions without evidence, oversimplifying complex negotiations into a one-sided power narrative\u2014an indicator of propaganda."
+        }
+      },
+      {
+        "id": "EN_999001621_60",
+        "text": "It is unclear why Manafort would have wanted to see Assange and what was discussed.",
+        "language": "english",
+        "split": "train",
+        "source_type": "news",
+        "source_dataset": "EN_merged",
+        "binary": false,
+        "techniques": [],
+        "coarse_categories": [],
+        "spans": [],
+        "explanation": "The sentence merely notes that the motives and content of a purported Manafort-Assange meeting remain unknown. It employs neutral diction, openly admits informational gaps, provides no subjective interpretation, refrains from emotional or n...",
+        "metadata": {
+          "page_date": "",
+          "page_domain": "",
+          "page_id": "EN_999001621.txt",
+          "page_title": "",
+          "page_url": ""
+        },
+        "annotations": {
+          "binary": false,
+          "multilabel": [],
+          "coarse": [],
+          "spans": [],
+          "explanation": "The sentence merely notes that the motives and content of a purported Manafort-Assange meeting remain unknown. It employs neutral diction, openly admits informational gaps, provides no subjective interpretation, refrains from emotional or nationalistic appeals, and makes no attempt to direct reader attitudes or behavior, so it is not propagandistic."
+        }
+      },
+      {
+        "id": "EN_764664283_25",
+        "text": "The prominent Twentieth Century Indian Islamic scholar Muhammad Ashiq Ilahi Bulandshahri explains the passage this way:\nThe worst of sins are Infidelity ( Kufr) and Polytheism ( shirk) which constitute rebellion against Allah, The Creator.",
+        "language": "english",
+        "split": "train",
+        "source_type": "news",
+        "source_dataset": "EN_merged",
+        "binary": true,
+        "techniques": [
+          "Exaggeration-Minimisation"
+        ],
+        "coarse_categories": [
+          "Manipulative_Wording"
+        ],
+        "spans": [
+          {
+            "technique": "Exaggeration-Minimisation",
+            "text": "worst of sins",
+            "start": 124,
+            "end": 137
+          }
+        ],
+        "explanation": "By citing a renowned scholar and using absolutist wording like \"worst of sins,\" the passage relies on authority and exaggeration to frame specific religious transgressions as supremely grave, steering readers toward an unquestioning accepta...",
+        "metadata": {
+          "page_date": "",
+          "page_domain": "",
+          "page_id": "EN_764664283.txt",
+          "page_title": "",
+          "page_url": ""
+        },
+        "annotations": {
+          "binary": true,
+          "multilabel": [
+            "Exaggeration-Minimisation"
+          ],
+          "coarse": [
+            "Manipulative_Wording"
+          ],
+          "spans": [
+            {
+              "technique": "Exaggeration-Minimisation",
+              "text": "worst of sins",
+              "start": 124,
+              "end": 137
+            }
+          ],
+          "explanation": "By citing a renowned scholar and using absolutist wording like \"worst of sins,\" the passage relies on authority and exaggeration to frame specific religious transgressions as supremely grave, steering readers toward an unquestioning acceptance of this hierarchy of sins rather than inviting balanced discussion or evidence."
+        }
+      },
+      {
+        "id": "EN_696264594_12",
+        "text": "An organization that hands out the Emma Lazarus Award, named after a passionate Zionist, at its posh dinners is hosting attacks on the existence of Israel.",
+        "language": "english",
+        "split": "train",
+        "source_type": "news",
+        "source_dataset": "EN_merged",
+        "binary": false,
+        "techniques": [],
+        "coarse_categories": [],
+        "spans": [],
+        "explanation": "The sentence states a factual observation\u2014that a particular award-granting organization is giving a platform to critiques of Israel\u2014without urging the reader toward any opinion or action; it names the historical context of Emma Lazarus neut...",
+        "metadata": {
+          "page_date": "",
+          "page_domain": "",
+          "page_id": "EN_696264594.txt",
+          "page_title": "",
+          "page_url": ""
+        },
+        "annotations": {
+          "binary": false,
+          "multilabel": [],
+          "coarse": [],
+          "spans": [],
+          "explanation": "The sentence states a factual observation\u2014that a particular award-granting organization is giving a platform to critiques of Israel\u2014without urging the reader toward any opinion or action; it names the historical context of Emma Lazarus neutrally, attributes Zionism accurately, and merely notes the setting (\u201cposh dinners\u201d) without derogatory slurs, exaggeration, or selective omission of relevant context. Because it describes rather than manipulates, it does not constitute propaganda."
+        }
+      },
+      {
+        "id": "EN_781768042_90",
+        "text": "Instead of preaching out against sin, they advocate for that which God clearly condemns, thereby making war against God (Micah 3:5), which at length destroys our government, our country and our families.",
+        "language": "english",
+        "split": "train",
+        "source_type": "news",
+        "source_dataset": "EN_merged",
+        "binary": true,
+        "techniques": [
+          "Doubt"
+        ],
+        "coarse_categories": [
+          "Reputation"
+        ],
+        "spans": [
+          {
+            "technique": "Doubt",
+            "text": "Instead of preaching out against sin, they advocate for that which God clearly condemns, thereby making war against God (Micah 3:5), which at length destroys our government, our country and our families",
+            "start": 0,
+            "end": 202
+          }
+        ],
+        "explanation": "The paragraph presents an anonymous \"they\" who supposedly defy God and will wreck every pillar of society, offering no specifics or support. By invoking divine authority and catastrophic consequences while failing to identify actors or fact...",
+        "metadata": {
+          "page_date": "",
+          "page_domain": "",
+          "page_id": "EN_781768042.txt",
+          "page_title": "",
+          "page_url": ""
+        },
+        "annotations": {
+          "binary": true,
+          "multilabel": [
+            "Doubt"
+          ],
+          "coarse": [
+            "Reputation"
+          ],
+          "spans": [
+            {
+              "technique": "Doubt",
+              "text": "Instead of preaching out against sin, they advocate for that which God clearly condemns, thereby making war against God (Micah 3:5), which at length destroys our government, our country and our families",
+              "start": 0,
+              "end": 202
+            }
+          ],
+          "explanation": "The paragraph presents an anonymous \"they\" who supposedly defy God and will wreck every pillar of society, offering no specifics or support. By invoking divine authority and catastrophic consequences while failing to identify actors or facts, the writer steers readers to mistrust and condemn an undefined enemy, a classic use of Doubt to erode confidence in the target and rally unquestioning opposition."
+        }
+      },
+      {
+        "id": "EN_781672902_7",
+        "text": "When Crimeans voted to reunite with Russia, Washington misrepresented the democratic result of self-determination as a \"Russian invasion and annexation of Crimea.\" Such an extraordinary misrepresentation destroyed any remaining confidence t...",
+        "language": "english",
+        "split": "train",
+        "source_type": "news",
+        "source_dataset": "EN_merged",
+        "binary": true,
+        "techniques": [
+          "Doubt",
+          "Exaggeration-Minimisation"
+        ],
+        "coarse_categories": [
+          "Reputation",
+          "Manipulative_Wording"
+        ],
+        "spans": [
+          {
+            "technique": "Doubt",
+            "text": "When Crimeans voted to reunite with Russia, Washington misrepresented the democratic result of self-determination as a \"Russian invasion and annexation of Crimea.\" Such an extraordinary misrepresentation destroyed any remaining confidence the Russian government might have had in Washington's veracity",
+            "start": 0,
+            "end": 301
+          },
+          {
+            "technique": "Exaggeration-Minimisation",
+            "text": "Such an extraordinary misrepresentation",
+            "start": 164,
+            "end": 203
+          }
+        ],
+        "explanation": "The paragraph presents the Crimean referendum as unquestionably democratic while describing the U.S. narrative as a sweeping \"extraordinary misrepresentation,\" combining exaggeration with repeated attacks on Washington\u2019s credibility to sow ...",
+        "metadata": {
+          "page_date": "",
+          "page_domain": "",
+          "page_id": "EN_781672902.txt",
+          "page_title": "",
+          "page_url": ""
+        },
+        "annotations": {
+          "binary": true,
+          "multilabel": [
+            "Doubt",
+            "Exaggeration-Minimisation"
+          ],
+          "coarse": [
+            "Reputation",
+            "Manipulative_Wording"
+          ],
+          "spans": [
+            {
+              "technique": "Doubt",
+              "text": "When Crimeans voted to reunite with Russia, Washington misrepresented the democratic result of self-determination as a \"Russian invasion and annexation of Crimea.\" Such an extraordinary misrepresentation destroyed any remaining confidence the Russian government might have had in Washington's veracity",
+              "start": 0,
+              "end": 301
+            },
+            {
+              "technique": "Exaggeration-Minimisation",
+              "text": "Such an extraordinary misrepresentation",
+              "start": 164,
+              "end": 203
+            }
+          ],
+          "explanation": "The paragraph presents the Crimean referendum as unquestionably democratic while describing the U.S. narrative as a sweeping \"extraordinary misrepresentation,\" combining exaggeration with repeated attacks on Washington\u2019s credibility to sow doubt in readers and steer them toward a pro-Russian interpretation of events."
+        }
+      },
+      {
+        "id": "EN_761674108_44",
+        "text": "Should Trump fall, and a restored establishment attempt to reimpose the old policies, there will be a truly uncivil war in this country.",
+        "language": "english",
+        "split": "train",
+        "source_type": "news",
+        "source_dataset": "EN_merged",
+        "binary": true,
+        "techniques": [
+          "False_Dilemma-No_Choice"
+        ],
+        "coarse_categories": [
+          "Simplification"
+        ],
+        "spans": [
+          {
+            "technique": "False_Dilemma-No_Choice",
+            "text": "Should Trump fall, and a restored establishment attempt to reimpose the old policies, there will be a truly uncivil war in this country",
+            "start": 0,
+            "end": 135
+          }
+        ],
+        "explanation": "The paragraph frames the future as an either-or ultimatum: keep Trump or face violent internal conflict. By excluding all other plausible outcomes and invoking the specter of nationwide chaos, the writer pressures readers to see support for...",
+        "metadata": {
+          "page_date": "",
+          "page_domain": "",
+          "page_id": "EN_761674108.txt",
+          "page_title": "",
+          "page_url": ""
+        },
+        "annotations": {
+          "binary": true,
+          "multilabel": [
+            "False_Dilemma-No_Choice"
+          ],
+          "coarse": [
+            "Simplification"
+          ],
+          "spans": [
+            {
+              "technique": "False_Dilemma-No_Choice",
+              "text": "Should Trump fall, and a restored establishment attempt to reimpose the old policies, there will be a truly uncivil war in this country",
+              "start": 0,
+              "end": 135
+            }
+          ],
+          "explanation": "The paragraph frames the future as an either-or ultimatum: keep Trump or face violent internal conflict. By excluding all other plausible outcomes and invoking the specter of nationwide chaos, the writer pressures readers to see support for Trump as the sole safe option. This manipulative reduction to two extremes is classic False Dilemma propaganda, designed to instill fear and shut down nuanced political discussion."
+        }
+      },
+      {
+        "id": "EN_790677230_110",
+        "text": "The confirmation drama continues.",
+        "language": "english",
+        "split": "train",
+        "source_type": "news",
+        "source_dataset": "EN_merged",
+        "binary": false,
+        "techniques": [],
+        "coarse_categories": [],
+        "spans": [],
+        "explanation": "The lone sentence simply notes that the confirmation process is still unfolding; it lacks loaded language, selective evidence, emotional appeals, or directives, so it neither advances a specific viewpoint nor seeks to influence the audience...",
+        "metadata": {
+          "page_date": "",
+          "page_domain": "",
+          "page_id": "EN_790677230.txt",
+          "page_title": "",
+          "page_url": ""
+        },
+        "annotations": {
+          "binary": false,
+          "multilabel": [],
+          "coarse": [],
+          "spans": [],
+          "explanation": "The lone sentence simply notes that the confirmation process is still unfolding; it lacks loaded language, selective evidence, emotional appeals, or directives, so it neither advances a specific viewpoint nor seeks to influence the audience, rendering it non-propagandistic."
+        }
+      },
+      {
+        "id": "EN_3213_5",
+        "text": "Biden would like to \"soften us up\" for some economic \"hard blows\" we will endure in the coming days and months.",
+        "language": "english",
+        "split": "train",
+        "source_type": "news",
+        "source_dataset": "EN_merged",
+        "binary": true,
+        "techniques": [
+          "Loaded_Language",
+          "Questioning_the_Reputation",
+          "Straw_Man"
+        ],
+        "coarse_categories": [
+          "Manipulative_Wording",
+          "Reputation",
+          "Distraction"
+        ],
+        "spans": [
+          {
+            "technique": "Loaded_Language",
+            "text": "\"soften us up\"",
+            "start": 20,
+            "end": 34
+          },
+          {
+            "technique": "Questioning_the_Reputation",
+            "text": "Biden would like to \"soften us up\" for some economic \"hard blows\"",
+            "start": 0,
+            "end": 65
+          },
+          {
+            "technique": "Loaded_Language",
+            "text": "\"hard blows\"",
+            "start": 53,
+            "end": 65
+          },
+          {
+            "technique": "Straw_Man",
+            "text": "Biden would like to \"soften us up\" for some economic \"hard blows\" we will endure in the coming days and months",
+            "start": 0,
+            "end": 110
+          }
+        ],
+        "explanation": "The paragraph paints Biden as an aggressor preparing Americans for inevitable \"hard blows,\" employing violent metaphors to stir fear while ascribing malicious intent he has never stated. This combination of loaded language, character defama...",
+        "metadata": {
+          "page_date": "",
+          "page_domain": "",
+          "page_id": "EN_3213.txt",
+          "page_title": "",
+          "page_url": ""
+        },
+        "annotations": {
+          "binary": true,
+          "multilabel": [
+            "Loaded_Language",
+            "Questioning_the_Reputation",
+            "Straw_Man"
+          ],
+          "coarse": [
+            "Manipulative_Wording",
+            "Reputation",
+            "Distraction"
+          ],
+          "spans": [
+            {
+              "technique": "Loaded_Language",
+              "text": "\"soften us up\"",
+              "start": 20,
+              "end": 34
+            },
+            {
+              "technique": "Questioning_the_Reputation",
+              "text": "Biden would like to \"soften us up\" for some economic \"hard blows\"",
+              "start": 0,
+              "end": 65
+            },
+            {
+              "technique": "Loaded_Language",
+              "text": "\"hard blows\"",
+              "start": 53,
+              "end": 65
+            },
+            {
+              "technique": "Straw_Man",
+              "text": "Biden would like to \"soften us up\" for some economic \"hard blows\" we will endure in the coming days and months",
+              "start": 0,
+              "end": 110
+            }
+          ],
+          "explanation": "The paragraph paints Biden as an aggressor preparing Americans for inevitable \"hard blows,\" employing violent metaphors to stir fear while ascribing malicious intent he has never stated. This combination of loaded language, character defamation, and a fabricated motive creates an emotional, adversarial narrative that distracts from any factual discussion of economic policy, making the passage propagandistic."
+        }
+      },
+      {
+        "id": "EN_772836731_2",
+        "text": "The US Democratic Party is determined to take the world to thermo-nuclear war rather than to admit that Hillary Clinton lost the presidential election fair and square.",
+        "language": "english",
+        "split": "train",
+        "source_type": "news",
+        "source_dataset": "EN_merged",
+        "binary": true,
+        "techniques": [
+          "Conversation_Killer"
+        ],
+        "coarse_categories": [
+          "Call"
+        ],
+        "spans": [
+          {
+            "technique": "Conversation_Killer",
+            "text": "fair and square",
+            "start": 151,
+            "end": 166
+          }
+        ],
+        "explanation": "The sentence portrays Democrats as willing to plunge the world into \"thermo-nuclear war\" rather than concede an election, a hyperbolic, fear-mongering claim that vilifies one side while asserting absolute certainty (\"fair and square\") about...",
+        "metadata": {
+          "page_date": "",
+          "page_domain": "",
+          "page_id": "EN_772836731.txt",
+          "page_title": "",
+          "page_url": ""
+        },
+        "annotations": {
+          "binary": true,
+          "multilabel": [
+            "Conversation_Killer"
+          ],
+          "coarse": [
+            "Call"
+          ],
+          "spans": [
+            {
+              "technique": "Conversation_Killer",
+              "text": "fair and square",
+              "start": 151,
+              "end": 166
+            }
+          ],
+          "explanation": "The sentence portrays Democrats as willing to plunge the world into \"thermo-nuclear war\" rather than concede an election, a hyperbolic, fear-mongering claim that vilifies one side while asserting absolute certainty (\"fair and square\") about the election outcome. This mix of loaded language, exaggeration, and a debate-ending phrase works together to demonize the target, stoke fear, and pre-empt any counter-argument, making the paragraph propagandistic."
+        }
+      },
+      {
+        "id": "EN_788726416_6",
+        "text": "This is all you need to know about the hoax that was and is Trump-Russia collusion and the Robert Mueller special counsel investigation.",
+        "language": "english",
+        "split": "train",
+        "source_type": "news",
+        "source_dataset": "EN_merged",
+        "binary": true,
+        "techniques": [
+          "Loaded_Language"
+        ],
+        "coarse_categories": [
+          "Manipulative_Wording"
+        ],
+        "spans": [
+          {
+            "technique": "Loaded_Language",
+            "text": "the hoax that was and is Trump-Russia collusion",
+            "start": 35,
+            "end": 82
+          }
+        ],
+        "explanation": "By declaring \"this is all you need to know\" and branding the probe a \"hoax,\" the sentence shuts down discussion and employs emotive language to pre-empt critical thought, presenting a complex, contested investigation as definitively fraudul...",
+        "metadata": {
+          "page_date": "",
+          "page_domain": "",
+          "page_id": "EN_788726416.txt",
+          "page_title": "",
+          "page_url": ""
+        },
+        "annotations": {
+          "binary": true,
+          "multilabel": [
+            "Loaded_Language"
+          ],
+          "coarse": [
+            "Manipulative_Wording"
+          ],
+          "spans": [
+            {
+              "technique": "Loaded_Language",
+              "text": "the hoax that was and is Trump-Russia collusion",
+              "start": 35,
+              "end": 82
+            }
+          ],
+          "explanation": "By declaring \"this is all you need to know\" and branding the probe a \"hoax,\" the sentence shuts down discussion and employs emotive language to pre-empt critical thought, presenting a complex, contested investigation as definitively fraudulent and thereby manipulating readers into a single, unexamined viewpoint."
+        }
+      },
+      {
+        "id": "EN_832940138_60",
+        "text": "The mood at Mar-a-Lago Friday afternoon was low-key, despite the furor over the Mueller developments swirling in Washington.",
+        "language": "english",
+        "split": "train",
+        "source_type": "news",
+        "source_dataset": "EN_merged",
+        "binary": true,
+        "techniques": [
+          "Loaded_Language"
+        ],
+        "coarse_categories": [
+          "Manipulative_Wording"
+        ],
+        "spans": [
+          {
+            "technique": "Loaded_Language",
+            "text": "low-key",
+            "start": 44,
+            "end": 51
+          },
+          {
+            "technique": "Loaded_Language",
+            "text": "furor",
+            "start": 65,
+            "end": 70
+          },
+          {
+            "technique": "Loaded_Language",
+            "text": "swirling",
+            "start": 101,
+            "end": 109
+          }
+        ],
+        "explanation": "The sentence relies on a trio of emotive, dramatic terms\u2014\"low-key,\" \"furor,\" and \"swirling\"\u2014to contrast serenity at Mar-a-Lago with tumult in Washington, employing loaded language that shapes readers\u2019 feelings instead of delivering strictly...",
+        "metadata": {
+          "page_date": "",
+          "page_domain": "",
+          "page_id": "EN_832940138.txt",
+          "page_title": "",
+          "page_url": ""
+        },
+        "annotations": {
+          "binary": true,
+          "multilabel": [
+            "Loaded_Language"
+          ],
+          "coarse": [
+            "Manipulative_Wording"
+          ],
+          "spans": [
+            {
+              "technique": "Loaded_Language",
+              "text": "low-key",
+              "start": 44,
+              "end": 51
+            },
+            {
+              "technique": "Loaded_Language",
+              "text": "furor",
+              "start": 65,
+              "end": 70
+            },
+            {
+              "technique": "Loaded_Language",
+              "text": "swirling",
+              "start": 101,
+              "end": 109
+            }
+          ],
+          "explanation": "The sentence relies on a trio of emotive, dramatic terms\u2014\"low-key,\" \"furor,\" and \"swirling\"\u2014to contrast serenity at Mar-a-Lago with tumult in Washington, employing loaded language that shapes readers\u2019 feelings instead of delivering strictly neutral information."
+        }
+      }
+    ],
+    "exact_sentence_overlap_with_ptc": {
+      "train": 9159,
+      "validation": 1104,
+      "test": 1726
+    }
+  }
+}
