@@ -1,0 +1,10 @@
+stages:
+  prepare_ptc:
+    cmd: python -m src.classifier.dataset --config configs/classifier.yaml
+    deps:
+      - src/classifier/dataset.py
+      - configs/classifier.yaml
+      - data/raw/ptc
+    outs:
+      - data/processed/ptc_sentences.csv
+      - data/processed/split_manifest.json

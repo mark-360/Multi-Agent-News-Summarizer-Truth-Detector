@@ -15,7 +15,6 @@ splitting:
 preprocessing:
   min_overlap_chars: 1
   preserve_case: true
-  strip_wire_prefixes: true
   context_window: 1
   include_title_in_context: true
 

@@ -1,0 +1,27 @@
+schema: '2.0'
+stages:
+  prepare_ptc:
+    cmd: python -m src.classifier.dataset --config configs/classifier.yaml
+    deps:
+    - path: configs/classifier.yaml
+      hash: md5
+      md5: cb33028889848f7a6492d00701f8907f
+      size: 497
+    - path: data/raw/ptc
+      hash: md5
+      md5: 9b870773db2edd0ba0722dcaff77d2f8.dir
+      size: 3165821
+      nfiles: 1192
+    - path: src/classifier/dataset.py
+      hash: md5
+      md5: a6b26ee103075bcf2d47a71d5c0fa41a
+      size: 7823
+    outs:
+    - path: data/processed/ptc_sentences.csv
+      hash: md5
+      md5: a3522d8efc5f8d094c3511fed0a503e6
+      size: 10625191
+    - path: data/processed/split_manifest.json
+      hash: md5
+      md5: b1aa7e11d8011321dd30af7d3241f231
+      size: 7556
