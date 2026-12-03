@@ -1,4 +1,5 @@
 """
+extracts claims from articles
 install deps: pip install google-genai pydantic
 set api key:
 linux: export GEMINI_API_KEY="your-api-key"
