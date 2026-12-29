@@ -1,0 +1,9 @@
+# Python virtual env & cache
+backend/.venv/
+__pycache__/
+*.py[cod]
+backend/.env
+
+# Node dependencies & build output
+frontend/node_modules/
+frontend/dist/
