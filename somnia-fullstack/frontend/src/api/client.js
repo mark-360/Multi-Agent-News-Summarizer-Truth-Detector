@@ -83,3 +83,11 @@ export function getFishingStats(clientId) {
 export function getMlopsOverview(limit = 25) {
   return request(`/api/mlops/overview?limit=${limit}`);
 }
+
+export function getMlopsPrometheus() {
+  return request("/api/mlops/prometheus");
+}
+
+export function getMlopsMlflow() {
+  return request("/api/mlops/mlflow");
+}

@@ -7,7 +7,6 @@ const NAV_TABS = [
   { to: "/truth-check", label: "Truth Check" },
   { to: "/sources", label: "Sources" },
   { to: "/fishing", label: "Go Fishing" },
-  { to: "/mlops", label: "MLOps" },
 ];
 
 export default function HeroNav() {

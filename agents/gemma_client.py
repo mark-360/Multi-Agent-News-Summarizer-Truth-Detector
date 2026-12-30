@@ -44,13 +44,15 @@ class GemmaClient:
         self.model_id = model_id or os.getenv("GEMMA_MODEL_ID", DEFAULT_BASE_MODEL)
         self.adapter_dir = Path(adapter_dir or os.getenv("GEMMA_ADAPTER_DIR", str(DEFAULT_ADAPTER_DIR)))
         self.remote_url = (remote_url or os.getenv("GEMMA_WORKER_URL", "")).rstrip("/")
+        self.vllm_url = os.getenv("VLLM_BASE_URL", "").rstrip("/")
+        self.vllm_lora_name = os.getenv("VLLM_LORA_NAME", "propaganda")
         self.processor = None
         self.tokenizer = None
         self.model = None
         self.has_lora = False
         self._gen_lock = threading.Lock()
 
-        if not self.remote_url:
+        if not self.remote_url and not self.vllm_url:
             self._load_local()
 
     @classmethod
@@ -96,6 +98,25 @@ class GemmaClient:
         self.model.eval()
 
     def generate(self, prompt, system_instruction="", use_lora=False, max_new_tokens=512, max_input_tokens=4096):
+        if self.vllm_url:
+            messages = []
+            if system_instruction:
+                messages.append({"role": "system", "content": system_instruction})
+            messages.append({"role": "user", "content": prompt})
+            resp = requests.post(
+                f"{self.vllm_url}/chat/completions",
+                json={
+                    "model": self.vllm_lora_name if use_lora else self.model_id,
+                    "messages": messages,
+                    "max_tokens": max_new_tokens,
+                    "temperature": 0.0,
+                    "chat_template_kwargs": {"enable_thinking": False},
+                },
+                timeout=120,
+            )
+            resp.raise_for_status()
+            return resp.json()["choices"][0]["message"]["content"].strip()
+
         if self.remote_url:
             resp = requests.post(
                 f"{self.remote_url}/generate",
