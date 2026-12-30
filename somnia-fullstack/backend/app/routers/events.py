@@ -294,21 +294,25 @@ async def enrich_event_images(db: AsyncDatabase, limit: int = 20) -> int:
             if article_url and not doc.get("url"):
                 update_fields["url"] = article_url
 
-            # If we retrieved full article text, store it and re-run analysis on the full text
+            # Store retrieved full article text; only re-analyze in fast mock mode to avoid double GPU runs
             full_text = result.get("full_text")
             if full_text and len(full_text) > len(str(doc.get("summary") or "")):
                 update_fields["full_text"] = full_text
-                re_analyzed = analyzer.analyze_story(
-                    title=str(doc.get("title") or ""),
-                    text=full_text,
-                    corroboration=int(doc.get("corroboration", 1)),
-                    articles=doc.get("articles") or [],
-                )
-                update_fields["nutshell"] = re_analyzed["nutshell"]
-                update_fields["truth_score"] = re_analyzed["truth_score"]
-                update_fields["is_propaganda"] = re_analyzed["is_propaganda"]
-                update_fields["flagged_excerpts"] = re_analyzed["flagged_excerpts"]
-                update_fields["claims"] = re_analyzed["claims"]
+                if settings.use_fake_models:
+                    re_analyzed = await asyncio.to_thread(
+                        analyzer.analyze_story,
+                        title=str(doc.get("title") or ""),
+                        text=full_text,
+                        corroboration=int(doc.get("corroboration", 1)),
+                        articles=doc.get("articles") or [],
+                        url=article_url,
+                        source="feed",
+                    )
+                    update_fields["nutshell"] = re_analyzed["nutshell"]
+                    update_fields["truth_score"] = re_analyzed["truth_score"]
+                    update_fields["is_propaganda"] = re_analyzed["is_propaganda"]
+                    update_fields["flagged_excerpts"] = re_analyzed["flagged_excerpts"]
+                    update_fields["claims"] = re_analyzed["claims"]
 
             await col.update_one({"_id": doc["_id"]}, {"$set": update_fields})
             return bool(result.get("image_url") or full_text)
