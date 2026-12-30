@@ -79,7 +79,7 @@ class GemmaClient:
                 bnb_4bit_use_double_quant=True,
                 bnb_4bit_compute_dtype=compute_dtype,
             )
-            load_kwargs["device_map"] = "auto"
+            load_kwargs["device_map"] = {"": 0}
         else:
             load_kwargs["torch_dtype"] = torch.float32
 

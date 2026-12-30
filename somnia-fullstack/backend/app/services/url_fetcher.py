@@ -46,6 +46,21 @@ def _infer_category(url: str, text: str) -> str:
     return "general"
 
 
+BOT_WALL_MARKERS = (
+    "security service to protect against malicious bots",
+    "challenges.cloudflare.com",
+    "verify you are human",
+    "enable javascript and cookies to continue",
+    "just a moment...",
+    "checking your browser before accessing",
+)
+
+
+def _is_bot_wall(text: str) -> bool:
+    low = (text or "").lower()
+    return any(m in low for m in BOT_WALL_MARKERS)
+
+
 def _clean_markdown(md: str) -> str:
     text = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", md)
     text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
@@ -137,10 +152,11 @@ async def fetch_article_from_url(raw_url: str) -> dict[str, str]:
             except Exception:
                 pass
 
-    if not body_text or len(body_text.strip()) < 80:
+    if not body_text or len(body_text.strip()) < 80 or _is_bot_wall(body_text):
         raise ValueError(
             f"Could not retrieve readable article text from {domain} "
-            "(the page may block automated requests or require JavaScript). Try a direct news article URL."
+            "(the site blocks automated requests with a bot/CAPTCHA check). "
+            "Try another news source such as BBC, Al Jazeera, The Guardian, NPR, or AP News."
         )
 
     if not title:
