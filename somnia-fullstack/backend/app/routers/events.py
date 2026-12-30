@@ -474,22 +474,28 @@ async def get_story_detail(story_id: str):
     await col.update_one({"external_id": story_id}, {"$inc": {"reads_count": 1}})
     doc["reads_count"] = int(doc.get("reads_count", 0)) + 1
 
-    # Lazily fetch corroborating articles from Newsflash if missing
+    # Lazily fetch corroborating articles from Newsflash if missing (do not block or re-run GPU pipeline)
     if not doc.get("articles") and not story_id.startswith("seed-"):
         detail = await newsflash_client.fetch_event_detail(story_id)
         if detail and detail.get("articles"):
             norm = newsflash_client.normalize_newsflash_event(detail)
-            re_analyzed = analyzer.analyze_story(
-                title=doc["title"],
-                text=doc["summary"],
-                corroboration=doc.get("corroboration", 1),
-                articles=norm["articles"],
-            )
             doc["articles"] = norm["articles"]
-            doc["claims"] = re_analyzed["claims"]
+            update_fields = {"articles": norm["articles"]}
+            if not doc.get("claims"):
+                re_analyzed = await asyncio.to_thread(
+                    analyzer.analyze_story,
+                    title=doc["title"],
+                    text=doc["summary"],
+                    corroboration=doc.get("corroboration", 1),
+                    articles=norm["articles"],
+                    url=doc.get("url") or "",
+                    source="feed",
+                )
+                doc["claims"] = re_analyzed["claims"]
+                update_fields["claims"] = re_analyzed["claims"]
             await col.update_one(
                 {"external_id": story_id},
-                {"$set": {"articles": doc["articles"], "claims": doc["claims"]}},
+                {"$set": update_fields},
             )
 
     return _to_story_detail(doc)
