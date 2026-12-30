@@ -333,13 +333,6 @@ async def get_feed(
     db = get_db()
     col = db["events"]
 
-    # Ensure database has initial stories and purge any non-EN/AR cached entries
-    await _purge_non_en_ar_events(db)
-    if await col.count_documents({}) == 0:
-        await sync_events_from_newsflash(db, force=True)
-    else:
-        await enrich_event_images(db, limit=15)
-
     # If user explicitly searches q (e.g., ?q=fed), query cache first and sync live if sparse
     query_filter: dict[str, Any] = {}
     if q and q.strip():
@@ -362,26 +355,20 @@ async def get_feed(
     elif filter == "propaganda":
         query_filter["is_propaganda"] = True
 
-    stories_docs = (
-        await col.find(query_filter)
-        .sort([("published_at", -1)])
-        .limit(5)
-        .to_list(length=5)
+    daily_pic_docs, most_read_docs, raw_categories = await asyncio.gather(
+        col.find(query_filter).sort([("published_at", -1)]).limit(limit).to_list(length=limit),
+        col.find({}).sort([("reads_count", -1), ("published_at", -1)]).limit(3).to_list(length=3),
+        col.distinct("category"),
     )
-    most_read_docs = (
-        await col.find({})
-        .sort([("reads_count", -1), ("published_at", -1)])
-        .limit(3)
-        .to_list(length=3)
-    )
-    daily_pic_docs = (
-        await col.find(query_filter)
-        .sort([("published_at", -1)])
-        .limit(limit)
-        .to_list(length=limit)
-    )
+    if not daily_pic_docs and not query_filter:
+        await sync_events_from_newsflash(db, force=True)
+        daily_pic_docs, most_read_docs, raw_categories = await asyncio.gather(
+            col.find({}).sort([("published_at", -1)]).limit(limit).to_list(length=limit),
+            col.find({}).sort([("reads_count", -1), ("published_at", -1)]).limit(3).to_list(length=3),
+            col.distinct("category"),
+        )
+    stories_docs = daily_pic_docs[:5]
 
-    raw_categories = await col.distinct("category")
     available_categories = sorted(
         {str(c).strip().lower() for c in raw_categories if c and str(c).strip()}
     )
@@ -409,13 +396,10 @@ async def trigger_sync(q: Optional[str] = Query(default="fed")):
 async def get_summary():
     db = get_db()
     col = db["events"]
-    await _purge_non_en_ar_events(db)
-    if await col.count_documents({}) == 0:
-        await sync_events_from_newsflash(db, force=True)
-    else:
-        await enrich_event_images(db, limit=15)
-
     docs = await col.find({}).sort([("published_at", -1)]).limit(20).to_list(length=20)
+    if not docs:
+        await sync_events_from_newsflash(db, force=True)
+        docs = await col.find({}).sort([("published_at", -1)]).limit(20).to_list(length=20)
 
     world_bullets = [
         d["nutshell"]
