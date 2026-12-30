@@ -1,14 +1,21 @@
 """LangGraph multi-agent orchestration wiring T5, BERT, Gemma 4 Detector/Judge, Claims, Evidence, and Truth Verifier."""
 
 import importlib.util
+import operator
 import os
 import sys
 import threading
 import time
 from pathlib import Path
-from typing import Any, TypedDict
+from typing import Annotated, Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
+
+
+def _merge_dicts(a: dict[str, float], b: dict[str, float]) -> dict[str, float]:
+    out = dict(a or {})
+    out.update(b or {})
+    return out
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
@@ -49,8 +56,8 @@ class PipelineState(TypedDict, total=False):
     evidence_result: Any
     verifier_out: dict[str, Any]
     final_result: dict[str, Any]
-    timings: dict[str, float]
-    errors: list[str]
+    timings: Annotated[dict[str, float], _merge_dicts]
+    errors: Annotated[list[str], operator.add]
 
 
 class MultiAgentPipeline:
@@ -91,10 +98,16 @@ class MultiAgentPipeline:
         g.add_node("claims_and_evidence", self._node_claims_evidence)
         g.add_node("aggregate", self._node_aggregate)
 
+        # Fan-out: run T5 summarization, BERT->Propaganda, and Claims->Evidence in parallel
         g.add_edge(START, "summarize")
-        g.add_edge("summarize", "bert_score")
+        g.add_edge(START, "bert_score")
+        g.add_edge(START, "claims_and_evidence")
+
         g.add_edge("bert_score", "propaganda_detect_and_judge")
-        g.add_edge("propaganda_detect_and_judge", "claims_and_evidence")
+
+        # Fan-in: wait for all 3 branches before aggregating
+        g.add_edge("summarize", "aggregate")
+        g.add_edge("propaganda_detect_and_judge", "aggregate")
         g.add_edge("claims_and_evidence", "aggregate")
         g.add_edge("aggregate", END)
         return g.compile()
@@ -102,22 +115,17 @@ class MultiAgentPipeline:
     def _node_summarize(self, state):
         t0 = time.perf_counter()
         out = self.summarizer.summarize(state["text"], title=state.get("title", ""))
-        timings = dict(state.get("timings") or {})
-        timings["t5"] = round(time.perf_counter() - t0, 3)
-        return {"summary_out": out, "timings": timings}
+        return {"summary_out": out, "timings": {"t5": round(time.perf_counter() - t0, 3)}}
 
     def _node_bert(self, state):
         t0 = time.perf_counter()
         out = self.bert.predict(state["text"], title=state.get("title", ""))
-        timings = dict(state.get("timings") or {})
-        timings["bert"] = round(time.perf_counter() - t0, 3)
-        return {"bert_out": out, "timings": timings}
+        return {"bert_out": out, "timings": {"bert": round(time.perf_counter() - t0, 3)}}
 
     def _node_propaganda(self, state):
-        timings = dict(state.get("timings") or {})
-        errors = list(state.get("errors") or [])
+        errors = []
         if not self.prop_agent:
-            return {"detector_out": {}, "judge_out": {}, "timings": timings, "errors": errors}
+            return {"detector_out": {}, "judge_out": {}, "timings": {}, "errors": errors}
         t0 = time.perf_counter()
         try:
             det = self.prop_agent.detect(state["text"], bert_result=state.get("bert_out"))
@@ -125,14 +133,17 @@ class MultiAgentPipeline:
         except Exception as exc:
             errors.append(f"propaganda_agent: {exc}")
             det, jdg = {}, {}
-        timings["gemma_propaganda"] = round(time.perf_counter() - t0, 3)
-        return {"detector_out": det, "judge_out": jdg, "timings": timings, "errors": errors}
+        return {
+            "detector_out": det,
+            "judge_out": jdg,
+            "timings": {"gemma_propaganda": round(time.perf_counter() - t0, 3)},
+            "errors": errors,
+        }
 
     def _node_claims_evidence(self, state):
-        timings = dict(state.get("timings") or {})
-        errors = list(state.get("errors") or [])
+        errors = []
         if not (self.claim_agent and self.evidence_agent and self.verifier_agent):
-            return {"verifier_out": {"claims": [], "factual_score": None}, "timings": timings, "errors": errors}
+            return {"verifier_out": {"claims": [], "factual_score": None}, "timings": {}, "errors": errors}
         t0 = time.perf_counter()
         try:
             extracted = self.claim_agent.extract(
@@ -145,8 +156,11 @@ class MultiAgentPipeline:
         except Exception as exc:
             errors.append(f"claims_evidence: {exc}")
             ver = {"claims": [], "factual_score": None}
-        timings["claims_evidence_verify"] = round(time.perf_counter() - t0, 3)
-        return {"verifier_out": ver, "timings": timings, "errors": errors}
+        return {
+            "verifier_out": ver,
+            "timings": {"claims_evidence_verify": round(time.perf_counter() - t0, 3)},
+            "errors": errors,
+        }
 
     def _node_aggregate(self, state):
         final = _ver_mod.aggregate_final_result(

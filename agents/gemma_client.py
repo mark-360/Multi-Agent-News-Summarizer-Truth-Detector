@@ -62,7 +62,7 @@ class GemmaClient:
 
     def _load_local(self):
         from peft import PeftModel
-        from transformers import AutoModelForMultimodalLM, AutoProcessor, BitsAndBytesConfig
+        from transformers import AutoModelForMultimodalLM, AutoProcessor
 
         use_cuda = torch.cuda.is_available()
         compute_dtype = torch.bfloat16 if (use_cuda and torch.cuda.is_bf16_supported()) else torch.float16
@@ -71,15 +71,10 @@ class GemmaClient:
         self.tokenizer = self.processor.tokenizer
         self.tokenizer.padding_side = "left"
 
-        load_kwargs = {}
+        load_kwargs = {"low_cpu_mem_usage": True}
         if use_cuda:
-            load_kwargs["quantization_config"] = BitsAndBytesConfig(
-                load_in_4bit=True,
-                bnb_4bit_quant_type="nf4",
-                bnb_4bit_use_double_quant=True,
-                bnb_4bit_compute_dtype=compute_dtype,
-            )
-            load_kwargs["device_map"] = {"": 0}
+            load_kwargs["torch_dtype"] = compute_dtype
+            load_kwargs["device_map"] = "auto"
         else:
             load_kwargs["torch_dtype"] = torch.float32
 

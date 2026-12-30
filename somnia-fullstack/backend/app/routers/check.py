@@ -34,7 +34,17 @@ def _to_check_response(doc: dict) -> UrlCheckResponse:
 @router.post("/check-url", response_model=UrlCheckResponse)
 async def check_url(payload: CheckUrlRequest):
     try:
-        extracted = await url_fetcher.fetch_article_from_url(payload.url)
+        normalized = url_fetcher.normalize_url(payload.url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    db = get_db()
+    cached = await db["url_checks"].find_one({"url": normalized}, sort=[("created_at", -1)])
+    if cached:
+        return _to_check_response(cached)
+
+    try:
+        extracted = await url_fetcher.fetch_article_from_url(normalized)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -54,7 +64,6 @@ async def check_url(payload: CheckUrlRequest):
         source="url",
     )
 
-    db = get_db()
     img_info = await image_extractor.get_article_image(
         extracted["url"], db=db, fallback_source=extracted["domain"]
     )
