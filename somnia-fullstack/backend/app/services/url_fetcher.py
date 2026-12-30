@@ -46,8 +46,32 @@ def _infer_category(url: str, text: str) -> str:
     return "general"
 
 
+def _clean_markdown(md: str) -> str:
+    text = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", md)
+    text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"https?://\S+", " ", text)
+    lines = [
+        ln.strip("#>* -").strip()
+        for ln in text.splitlines()
+        if len(ln.strip()) > 35 and not ln.strip().startswith(("Image ", "URL Source:", "Published Time:"))
+    ]
+    return " ".join(" ".join(lines).split())
+
+
+async def _fetch_via_jina(client: httpx.AsyncClient, url: str) -> tuple[str, str]:
+    resp = await client.get(f"https://r.jina.ai/{url}", headers={"Accept": "text/plain"}, timeout=18.0)
+    if resp.status_code != 200 or not resp.text:
+        return "", ""
+    raw = resp.text
+    title_match = re.search(r"^Title:\s*(.+)$", raw, flags=re.MULTILINE)
+    title = title_match.group(1).strip() if title_match else ""
+    body_part = raw.split("Markdown Content:", 1)[1] if "Markdown Content:" in raw else raw
+    body = _clean_markdown(body_part)[:8000]
+    return title, body
+
+
 async def fetch_article_from_url(raw_url: str) -> dict[str, str]:
-    """Fetch title and readable text from a URL, falling back gracefully if blocked."""
+    """Fetch title and readable text from a URL (direct trafilatura/BS4, with Jina Reader fallback)."""
     url = normalize_url(raw_url)
     parsed = urlparse(url)
     domain = parsed.netloc.lower().removeprefix("www.")
@@ -55,20 +79,20 @@ async def fetch_article_from_url(raw_url: str) -> dict[str, str]:
     title = ""
     body_text = ""
 
-    try:
-        async with httpx.AsyncClient(
-            timeout=12.0,
-            follow_redirects=True,
-            headers={
-                "User-Agent": (
-                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                    "AppleWebKit/537.36 (KHTML, like Gecko) "
-                    "Chrome/131.0.0.0 Safari/537.36"
-                ),
-                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                "Accept-Language": "en-US,en;q=0.9",
-            },
-        ) as client:
+    async with httpx.AsyncClient(
+        timeout=12.0,
+        follow_redirects=True,
+        headers={
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                "Chrome/131.0.0.0 Safari/537.36"
+            ),
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "en-US,en;q=0.9",
+        },
+    ) as client:
+        try:
             resp = await client.get(url)
             if resp.status_code == 200 and "text/html" in resp.headers.get("content-type", ""):
                 html = resp.text
@@ -99,8 +123,19 @@ async def fetch_article_from_url(raw_url: str) -> dict[str, str]:
                         if len(p.get_text(" ", strip=True)) > 40
                     ]
                     body_text = " ".join(paragraphs[:20])[:8000]
-    except Exception:
-        pass
+        except Exception:
+            pass
+
+        # Fallback for JS-rendered or datacenter-IP-blocked news sites (Al Jazeera, BBC, CNN on Kaggle)
+        if not body_text or len(body_text.strip()) < 120:
+            try:
+                j_title, j_body = await _fetch_via_jina(client, url)
+                if j_body and len(j_body.strip()) >= 120:
+                    body_text = j_body
+                    if not title and j_title:
+                        title = j_title
+            except Exception:
+                pass
 
     if not body_text or len(body_text.strip()) < 80:
         raise ValueError(
