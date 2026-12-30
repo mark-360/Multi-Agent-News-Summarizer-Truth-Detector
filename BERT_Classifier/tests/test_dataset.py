@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 from src.classifier.dataset import add_context_column, article_to_sentences, clean_text
 
@@ -46,7 +47,8 @@ def test_add_context_column():
 def test_processed_splits_zero_leakage():
     csv_path = Path("data/processed/ptc_sentences.csv")
     manifest_path = Path("data/processed/split_manifest.json")
-    assert csv_path.exists() and manifest_path.exists()
+    if not (csv_path.exists() and manifest_path.exists()):
+        pytest.skip("DVC-tracked processed splits not present in CI")
 
     df = pd.read_csv(csv_path, keep_default_na=False)
     with open(manifest_path, encoding="utf-8") as f:
