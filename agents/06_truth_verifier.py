@@ -74,20 +74,14 @@ class TruthVerifier:
         parsed, _ = self._client().generate_json(prompt=prompt, use_lora=False, max_new_tokens=1024)
 
         verified_claims = []
-        has_any_evidence = any(bool(item.get("evidence")) for item in claims_data)
         if parsed and isinstance(parsed.get("claims"), list):
-            for idx, c in enumerate(parsed["claims"]):
-                item_has_ev = idx < len(claims_data) and bool(claims_data[idx].get("evidence"))
-                raw_contra = str(c.get("status", "")).lower().startswith("contra")
-                status = "Contradicted" if (raw_contra and item_has_ev) else "Supported"
-                ev_label = str(c.get("evidence_label") or "").strip()
-                if not ev_label or ev_label.upper() == "N/A":
-                    ev_label = "No contradicting wire found" if not item_has_ev else "Retrieved News Wire"
+            for c in parsed["claims"]:
+                status = "Contradicted" if str(c.get("status", "")).lower().startswith("contra") else "Supported"
                 verified_claims.append(
                     {
                         "claim": str(c.get("claim", "")).strip(),
                         "status": status,
-                        "evidence_label": ev_label,
+                        "evidence_label": str(c.get("evidence_label") or "No evidence retrieved"),
                         "evidence_url": str(c.get("evidence_url") or ""),
                     }
                 )
@@ -112,8 +106,6 @@ class TruthVerifier:
                 factual_score = max(0, min(100, int(round(float(parsed["overall_factual_score"])))))
             except (TypeError, ValueError):
                 factual_score = None
-        if factual_score is not None and not has_any_evidence and factual_score < 70:
-            factual_score = 75
         if factual_score is None and verified_claims:
             supported = sum(1 for c in verified_claims if c["status"] == "Supported")
             factual_score = int(round(100 * supported / len(verified_claims)))
@@ -122,42 +114,29 @@ class TruthVerifier:
 
 
 def aggregate_final_result(summary_out, bert_out, detector_out, judge_out, verifier_out, corroboration=1):
-    bert_ratio = float((bert_out or {}).get("article_propaganda_ratio", 0.0))
-    has_judge = bool(judge_out and judge_out.get("verdict"))
-    judge_is_prop = (judge_out or {}).get("verdict") == "propaganda"
-    bert_flagged = bert_ratio >= 0.35 or int((bert_out or {}).get("flagged_sentence_count", 0)) >= 3
-
-    # When the Validation Judge ran, respect its verdict; otherwise fall back to BERT + Detector
-    if has_judge:
-        is_propaganda = bool(judge_is_prop)
+    if judge_out and judge_out.get("verdict"):
+        is_propaganda = judge_out["verdict"] == "propaganda"
     else:
-        is_propaganda = bool(bert_flagged and bool((detector_out or {}).get("techniques")))
+        is_propaganda = (detector_out or {}).get("verdict") == "propaganda"
 
-    # Combine propaganda signal (BERT + Judge) and factual claim verification into 0-100 truth_score
-    prop_penalty = int(round(bert_ratio * 45)) + (25 if is_propaganda else 0)
     factual_score = (verifier_out or {}).get("factual_score")
     if factual_score is not None:
-        base_score = int(round(0.6 * factual_score + 0.4 * max(10, 95 - prop_penalty)))
+        truth_score = int(factual_score)
     else:
-        base_score = max(12, 92 - prop_penalty)
+        bert_ratio = float((bert_out or {}).get("article_propaganda_ratio", 0.0))
+        truth_score = max(0, min(100, int(round((1.0 - bert_ratio) * 100))))
 
-    boost = min(max(int(corroboration) - 1, 0) * 2, 8)
-    truth_score = max(5, min(98, base_score + boost))
-    if is_propaganda and truth_score > 55:
-        truth_score = min(truth_score, 48)
-
-    # Only attach flagged_excerpts when the final verdict is propaganda
     flagged_excerpts = []
     if is_propaganda:
-        for sp in (detector_out or {}).get("spans", [])[:3]:
+        for sp in (detector_out or {}).get("spans", []):
             if isinstance(sp, dict) and (sp.get("text") or sp.get("quote")):
                 phrase = str(sp.get("text") or sp.get("quote")).strip()
                 quote = str(sp.get("quote") or phrase).strip()
-                tech = str(sp.get("technique") or "Loaded Language").replace("_", " ").replace("-", " / ")
+                tech = str(sp.get("technique") or "Propaganda").replace("_", " ").replace("-", " / ")
                 flagged_excerpts.append({"quote": quote, "phrase": phrase, "technique": tech})
 
         if not flagged_excerpts:
-            for s in (bert_out or {}).get("top_flagged_sentences", [])[:3]:
+            for s in (bert_out or {}).get("top_flagged_sentences", []):
                 flagged_excerpts.append(
                     {
                         "quote": s["text"],
@@ -169,8 +148,8 @@ def aggregate_final_result(summary_out, bert_out, detector_out, judge_out, verif
     return {
         "nutshell": summary_out["nutshell"],
         "essential_points": summary_out["essential_points"],
-        "truth_score": int(truth_score),
+        "truth_score": truth_score,
         "is_propaganda": bool(is_propaganda),
-        "flagged_excerpts": flagged_excerpts[:3],
+        "flagged_excerpts": flagged_excerpts,
         "claims": (verifier_out or {}).get("claims", []),
     }
