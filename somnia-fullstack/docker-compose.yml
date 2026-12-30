@@ -8,6 +8,21 @@ services:
     volumes:
       - somnia_mongo_data:/data/db
 
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:latest
+    container_name: somnia-mlflow
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --default-artifact-root /mlflow/artifacts
+    volumes:
+      - somnia_mlflow_data:/mlflow
+
   backend:
     build:
       context: ..
@@ -16,6 +31,7 @@ services:
     restart: unless-stopped
     depends_on:
       - mongo
+      - mlflow
     ports:
       - "8000:8000"
     environment:
@@ -23,18 +39,8 @@ services:
       MONGO_DB: somnia
       USE_FAKE_MODELS: ${USE_FAKE_MODELS:-true}
       ENABLE_GEMMA: ${ENABLE_GEMMA:-true}
+      MLFLOW_TRACKING_URI: http://mlflow:5000
       CORS_ORIGINS: http://localhost:5173,http://localhost:8080,http://127.0.0.1:5173
-
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    container_name: somnia-frontend
-    restart: unless-stopped
-    depends_on:
-      - backend
-    ports:
-      - "8080:80"
 
   prometheus:
     image: prom/prometheus:latest
@@ -44,6 +50,10 @@ services:
       - backend
     ports:
       - "9090:9090"
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--web.external-url=http://localhost:8080/prometheus/"
+      - "--web.route-prefix=/prometheus"
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
 
@@ -58,8 +68,28 @@ services:
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SECURITY_ALLOW_EMBEDDING: "true"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: "Viewer"
+      GF_SERVER_ROOT_URL: "http://localhost:8080/grafana/"
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
     volumes:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
 
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: somnia-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+      - prometheus
+      - grafana
+      - mlflow
+    ports:
+      - "8080:80"
+
 volumes:
   somnia_mongo_data:
+  somnia_mlflow_data:

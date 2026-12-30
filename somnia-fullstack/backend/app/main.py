@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .config import settings
 from .db import close_db, connect_db, ping_db
 from .metrics import metrics_response, prometheus_middleware
-from .routers import check, events, fishing, sources
+from .routers import check, events, fishing, mlops, sources
 
 
 async def _background_sync(db):
@@ -54,6 +54,7 @@ app.include_router(events.router)
 app.include_router(check.router)
 app.include_router(sources.router)
 app.include_router(fishing.router)
+app.include_router(mlops.router)
 
 
 @app.get("/api/health")

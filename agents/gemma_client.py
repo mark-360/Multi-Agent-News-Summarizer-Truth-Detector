@@ -62,10 +62,11 @@ class GemmaClient:
 
     def _load_local(self):
         from peft import PeftModel
-        from transformers import AutoModelForMultimodalLM, AutoProcessor
+        from transformers import AutoModelForMultimodalLM, AutoProcessor, BitsAndBytesConfig
 
         use_cuda = torch.cuda.is_available()
         compute_dtype = torch.bfloat16 if (use_cuda and torch.cuda.is_bf16_supported()) else torch.float16
+        load_in_4bit = os.getenv("GEMMA_LOAD_IN_4BIT", "true").lower() in ("1", "true", "yes")
 
         self.processor = AutoProcessor.from_pretrained(self.model_id)
         self.tokenizer = self.processor.tokenizer
@@ -73,7 +74,15 @@ class GemmaClient:
 
         load_kwargs = {"low_cpu_mem_usage": True}
         if use_cuda:
-            load_kwargs["torch_dtype"] = compute_dtype
+            if load_in_4bit:
+                load_kwargs["quantization_config"] = BitsAndBytesConfig(
+                    load_in_4bit=True,
+                    bnb_4bit_quant_type="nf4",
+                    bnb_4bit_use_double_quant=True,
+                    bnb_4bit_compute_dtype=compute_dtype,
+                )
+            else:
+                load_kwargs["torch_dtype"] = compute_dtype
             load_kwargs["device_map"] = "auto"
         else:
             load_kwargs["torch_dtype"] = torch.float32
@@ -86,7 +95,7 @@ class GemmaClient:
             self.model = base
         self.model.eval()
 
-    def generate(self, prompt, system_instruction="", use_lora=False, max_new_tokens=1024, max_input_tokens=12288):
+    def generate(self, prompt, system_instruction="", use_lora=False, max_new_tokens=512, max_input_tokens=4096):
         if self.remote_url:
             resp = requests.post(
                 f"{self.remote_url}/generate",

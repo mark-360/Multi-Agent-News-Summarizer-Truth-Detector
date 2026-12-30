@@ -79,3 +79,7 @@ export function submitFishingGuess({ clientId, storyId, guessPropaganda }) {
 export function getFishingStats(clientId) {
   return request(`/api/fishing/stats?client_id=${encodeURIComponent(clientId)}`);
 }
+
+export function getMlopsOverview(limit = 25) {
+  return request(`/api/mlops/overview?limit=${limit}`);
+}

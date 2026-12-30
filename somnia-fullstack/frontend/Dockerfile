@@ -16,6 +16,21 @@ RUN printf 'server {\n\
         proxy_set_header Host $host;\n\
         proxy_read_timeout 180s;\n\
     }\n\
+    location /grafana/ {\n\
+        proxy_pass http://grafana:3000;\n\
+        proxy_set_header Host $http_host;\n\
+        proxy_set_header X-Real-IP $remote_addr;\n\
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n\
+        proxy_set_header X-Forwarded-Proto $scheme;\n\
+    }\n\
+    location /prometheus/ {\n\
+        proxy_pass http://prometheus:9090;\n\
+        proxy_set_header Host $http_host;\n\
+    }\n\
+    location /mlflow/ {\n\
+        proxy_pass http://mlflow:5000/;\n\
+        proxy_set_header Host $http_host;\n\
+    }\n\
     location / {\n\
         root /usr/share/nginx/html;\n\
         try_files $uri /index.html;\n\

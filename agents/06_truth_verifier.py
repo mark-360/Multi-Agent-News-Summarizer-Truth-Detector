@@ -333,8 +333,8 @@ def aggregate_final_result(summary_out, bert_out, detector_out, judge_out, verif
     else:
         is_propaganda = bool(bert_flagged and bool((detector_out or {}).get("techniques")))
 
-    # Combine propaganda signal (BERT + Judge) and factual claim verification into 0-100 truth_score
-    prop_penalty = int(round(bert_ratio * 45)) + (25 if is_propaganda else 0)
+    # Combine Judge propaganda verdict and factual claim verification into 0-100 truth_score (BERT does not alter truth_score)
+    prop_penalty = 30 if is_propaganda else 0
     factual_score = (verifier_out or {}).get("factual_score")
     if factual_score is not None:
         base_score = int(round(0.6 * factual_score + 0.4 * max(10, 95 - prop_penalty)))

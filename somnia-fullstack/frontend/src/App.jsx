@@ -7,6 +7,7 @@ import SummaryPage from "./pages/SummaryPage";
 import TruthCheckPage from "./pages/TruthCheckPage";
 import EvidenceRoomPage from "./pages/EvidenceRoomPage";
 import SourcesPage from "./pages/SourcesPage";
+import MlopsPage from "./pages/MlopsPage";
 
 const FishingPage = lazy(() => import("./pages/FishingPage"));
 
@@ -24,6 +25,7 @@ export default function App() {
             <Route path="/story/:id" element={<EvidenceRoomPage mode="story" />} />
             <Route path="/check/:id" element={<EvidenceRoomPage mode="check" />} />
             <Route path="/sources" element={<SourcesPage />} />
+            <Route path="/mlops" element={<MlopsPage />} />
             <Route
               path="/fishing"
               element={

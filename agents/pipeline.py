@@ -151,7 +151,7 @@ class MultiAgentPipeline:
                 article_url=state.get("url", ""),
                 article_title=state.get("title", ""),
             )
-            ev = self.evidence_agent.retrieve(extracted.claims, max_articles_per_claim=8)
+            ev = self.evidence_agent.retrieve(extracted.claims[:3], max_articles_per_claim=3)
             ver = self.verifier_agent.verify(ev, fallback_articles=state.get("articles"))
         except Exception as exc:
             errors.append(f"claims_evidence: {exc}")

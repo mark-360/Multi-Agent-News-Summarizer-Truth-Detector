@@ -7,6 +7,7 @@ from typing import Any, Optional
 from ..config import settings
 from ..metrics import PIPELINE_FAILURES_TOTAL, record_pipeline_metrics
 from . import fake_models
+from .mlops_logger import log_inference_async
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 if str(REPO_ROOT) not in sys.path:
@@ -44,6 +45,7 @@ def analyze_story(
             "claims": claims_out,
         }
         record_pipeline_metrics(out, source=source)
+        log_inference_async(title=title, text=text, result=out, source=source, url=url)
         return out
 
     return _run_real_models(
@@ -76,6 +78,7 @@ def _run_real_models(
             articles=articles,
         )
         record_pipeline_metrics(result, source=source)
+        log_inference_async(title=title, text=text, result=result, source=source, url=url)
         return {
             "nutshell": result["nutshell"],
             "essential_points": result["essential_points"],

@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     max_sync_analyze: int = 5
     sync_ttl_minutes: int = 15
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    mlflow_tracking_uri: str = ""
+    mlflow_experiment_name: str = "somnia-live-inference"
 
     model_config = SettingsConfigDict(
         env_file=".env",
