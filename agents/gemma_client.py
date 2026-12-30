@@ -83,7 +83,7 @@ class GemmaClient:
                 )
             else:
                 load_kwargs["torch_dtype"] = compute_dtype
-            load_kwargs["device_map"] = "auto"
+            load_kwargs["device_map"] = {"": 0}
         else:
             load_kwargs["torch_dtype"] = torch.float32
 

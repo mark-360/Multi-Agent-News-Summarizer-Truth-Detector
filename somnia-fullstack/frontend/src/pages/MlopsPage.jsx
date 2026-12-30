@@ -1,9 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { getMlopsOverview } from "../api/client";
 
-const GRAFANA_URL = import.meta.env.VITE_GRAFANA_URL || "/grafana/";
-const PROMETHEUS_URL = import.meta.env.VITE_PROMETHEUS_URL || "/prometheus/";
-const MLFLOW_URL = import.meta.env.VITE_MLFLOW_URL || "/mlflow/";
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+const GRAFANA_URL = import.meta.env.VITE_GRAFANA_URL || "";
+const PROMETHEUS_URL = import.meta.env.VITE_PROMETHEUS_URL || "";
+const MLFLOW_URL = import.meta.env.VITE_MLFLOW_URL || "";
+const IS_LOCAL_DOCKER =
+  typeof window !== "undefined" &&
+  (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
 
 const TABS = [
   { id: "overview", label: "Live Eval & Metrics" },
@@ -232,13 +236,26 @@ export default function MlopsPage() {
       )}
 
       {activeTab === "grafana" && (
-        <EmbeddedPanel title="Grafana Dashboards" url={GRAFANA_URL} />
+        <EmbeddedPanel
+          title="Grafana Dashboards"
+          url={GRAFANA_URL || (IS_LOCAL_DOCKER ? "/grafana/" : "")}
+          fallbackHint="Grafana runs inside the Docker Compose MLOps stack (http://localhost:3000) and is not hosted on Vercel. Set VITE_GRAFANA_URL to embed a hosted Grafana Cloud dashboard."
+        />
       )}
       {activeTab === "prometheus" && (
-        <EmbeddedPanel title="Prometheus Metrics" url={PROMETHEUS_URL} />
+        <EmbeddedPanel
+          title="Prometheus Metrics"
+          url={PROMETHEUS_URL || (IS_LOCAL_DOCKER ? "/prometheus/" : "")}
+          metricsEndpoint={API_BASE ? `${API_BASE}/metrics` : "/metrics"}
+          fallbackHint="Prometheus UI runs inside the Docker Compose MLOps stack (http://localhost:9090). Below is the live raw /metrics feed from your deployed backend."
+        />
       )}
       {activeTab === "mlflow" && (
-        <EmbeddedPanel title="MLflow Experiment Tracking" url={MLFLOW_URL} />
+        <EmbeddedPanel
+          title="MLflow Experiment Tracking"
+          url={MLFLOW_URL || (IS_LOCAL_DOCKER ? "/mlflow/" : "")}
+          fallbackHint="MLflow UI runs locally via `mlflow ui --backend-store-uri sqlite:///BERT_Classifier/mlflow.db` (or in Docker Compose at http://localhost:5000). Set VITE_MLFLOW_URL to embed a hosted MLflow server."
+        />
       )}
     </section>
   );
@@ -261,7 +278,55 @@ function StatCard({ label, value }) {
   );
 }
 
-function EmbeddedPanel({ title, url }) {
+function EmbeddedPanel({ title, url, metricsEndpoint = "", fallbackHint = "" }) {
+  const [rawMetrics, setRawMetrics] = useState("");
+
+  useEffect(() => {
+    if (url || !metricsEndpoint) return;
+    fetch(metricsEndpoint, { headers: { "ngrok-skip-browser-warning": "true" } })
+      .then((r) => r.text())
+      .then((txt) => {
+        const filtered = txt
+          .split("\n")
+          .filter((l) => l.startsWith("somnia_") && !l.startsWith("#"))
+          .join("\n");
+        setRawMetrics(filtered || txt.slice(0, 3000));
+      })
+      .catch(() => setRawMetrics("Could not fetch live /metrics from backend."));
+  }, [url, metricsEndpoint]);
+
+  if (!url) {
+    return (
+      <div
+        style={{
+          border: "1px solid rgba(128,128,128,0.25)",
+          borderRadius: "10px",
+          padding: "16px",
+        }}
+      >
+        <h3 style={{ margin: "0 0 8px", fontSize: "1.05rem" }}>{title}</h3>
+        <p className="muted-note" style={{ margin: "0 0 12px" }}>
+          {fallbackHint}
+        </p>
+        {metricsEndpoint && (
+          <pre
+            style={{
+              maxHeight: "55vh",
+              overflow: "auto",
+              padding: "12px",
+              borderRadius: "8px",
+              background: "rgba(0,0,0,0.06)",
+              fontSize: "0.8rem",
+              margin: 0,
+            }}
+          >
+            {rawMetrics || "Loading live /metrics..."}
+          </pre>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div>
       <div
@@ -273,7 +338,7 @@ function EmbeddedPanel({ title, url }) {
         }}
       >
         <span className="muted-note">
-          {title} — served via unified portal ({url}). Available when running the Docker Compose MLOps stack.
+          {title} — served via unified portal ({url}).
         </span>
         <a
           href={url}

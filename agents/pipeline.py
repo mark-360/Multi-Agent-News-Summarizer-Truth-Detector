@@ -98,16 +98,12 @@ class MultiAgentPipeline:
         g.add_node("claims_and_evidence", self._node_claims_evidence)
         g.add_node("aggregate", self._node_aggregate)
 
-        # Fan-out: run T5 summarization, BERT->Propaganda, and Claims->Evidence in parallel
+        # Run T5 and BERT in parallel (independent models); serialize Gemma stages to avoid _gen_lock contention
         g.add_edge(START, "summarize")
         g.add_edge(START, "bert_score")
-        g.add_edge(START, "claims_and_evidence")
-
         g.add_edge("bert_score", "propaganda_detect_and_judge")
-
-        # Fan-in: wait for all 3 branches before aggregating
+        g.add_edge("propaganda_detect_and_judge", "claims_and_evidence")
         g.add_edge("summarize", "aggregate")
-        g.add_edge("propaganda_detect_and_judge", "aggregate")
         g.add_edge("claims_and_evidence", "aggregate")
         g.add_edge("aggregate", END)
         return g.compile()

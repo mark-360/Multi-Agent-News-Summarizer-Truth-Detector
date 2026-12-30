@@ -24,6 +24,11 @@ class T5Summarizer:
             fallback = f"Coverage of {title.strip()}." if title else ""
             return {"nutshell": fallback, "essential_points": [fallback] if fallback else [], "latency_ms": 0.0}
 
+        words = clean.split()
+        if len(words) <= 45:
+            return {"nutshell": clean, "essential_points": [clean], "latency_ms": 0.0}
+
+        min_tokens = min(40, max(10, len(words) // 2))
         t0 = time.perf_counter()
         inputs = self.tokenizer(
             "summarize: " + clean,
@@ -39,7 +44,7 @@ class T5Summarizer:
                     num_beams=4,
                     length_penalty=1.5,
                     no_repeat_ngram_size=3,
-                    min_new_tokens=40,
+                    min_new_tokens=min_tokens,
                     max_new_tokens=150,
                     early_stopping=True,
                 )

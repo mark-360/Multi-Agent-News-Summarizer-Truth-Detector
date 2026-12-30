@@ -36,7 +36,9 @@ def _compute_eval_record(
     claims = result.get("claims") or []
     claims_count = len(claims)
     verified_count = sum(
-        1 for c in claims if str(c.get("verdict", "")).lower() in ("supported", "contradicted")
+        1
+        for c in claims
+        if str(c.get("status") or c.get("verdict") or "").lower() in ("supported", "contradicted")
     )
     claim_verification_rate = round(verified_count / claims_count, 4) if claims_count else 0.0
 
@@ -45,7 +47,7 @@ def _compute_eval_record(
     bert_flagged = len(flagged) > 0
     bert_judge_agreement = bert_flagged == is_propaganda
 
-    timings = result.get("timings") or {}
+    timings = result.get("_timings") or result.get("timings") or {}
     clean_timings = {
         str(k): round(float(v), 3)
         for k, v in timings.items()
@@ -55,7 +57,7 @@ def _compute_eval_record(
     if total_latency_s is None and clean_timings:
         total_latency_s = round(sum(clean_timings.values()), 3)
 
-    errors = result.get("errors") or []
+    errors = result.get("_errors") or result.get("errors") or []
 
     return {
         "title": (title or "")[:160],

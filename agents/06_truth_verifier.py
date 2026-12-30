@@ -322,38 +322,25 @@ def _legacy_claims(result):
 # The original team's final scoring and propaganda rules remain intact.
 # Website truth_score is a legacy composite and may exist even without a factual score.
 def aggregate_final_result(summary_out, bert_out, detector_out, judge_out, verifier_out, corroboration=1):
-    bert_ratio = float((bert_out or {}).get("article_propaganda_ratio", 0.0))
-    has_judge = bool(judge_out and judge_out.get("verdict"))
-    judge_is_prop = (judge_out or {}).get("verdict") == "propaganda"
-    bert_flagged = bert_ratio >= 0.35 or int((bert_out or {}).get("flagged_sentence_count", 0)) >= 3
-
-    # When the Validation Judge ran, respect its verdict; otherwise fall back to BERT + Detector
-    if has_judge:
-        is_propaganda = bool(judge_is_prop)
+    if judge_out and judge_out.get("verdict"):
+        is_propaganda = judge_out["verdict"] == "propaganda"
     else:
-        is_propaganda = bool(bert_flagged and bool((detector_out or {}).get("techniques")))
+        is_propaganda = (detector_out or {}).get("verdict") == "propaganda"
 
-    # Combine Judge propaganda verdict and factual claim verification into 0-100 truth_score (BERT does not alter truth_score)
-    prop_penalty = 30 if is_propaganda else 0
     factual_score = (verifier_out or {}).get("factual_score")
     if factual_score is not None:
-        base_score = int(round(0.6 * factual_score + 0.4 * max(10, 95 - prop_penalty)))
+        truth_score = int(factual_score)
     else:
-        base_score = max(12, 92 - prop_penalty)
+        bert_ratio = float((bert_out or {}).get("article_propaganda_ratio", 0.0))
+        truth_score = max(0, min(100, int(round((1.0 - bert_ratio) * 100))))
 
-    boost = min(max(int(corroboration) - 1, 0) * 2, 8)
-    truth_score = max(5, min(98, base_score + boost))
-    if is_propaganda and truth_score > 55:
-        truth_score = min(truth_score, 48)
-
-    # Only attach flagged_excerpts when the final verdict is propaganda
     flagged_excerpts = []
     if is_propaganda:
         for sp in (detector_out or {}).get("spans", [])[:3]:
             if isinstance(sp, dict) and (sp.get("text") or sp.get("quote")):
                 phrase = str(sp.get("text") or sp.get("quote")).strip()
                 quote = str(sp.get("quote") or phrase).strip()
-                tech = str(sp.get("technique") or "Loaded Language").replace("_", " ").replace("-", " / ")
+                tech = str(sp.get("technique") or "Propaganda").replace("_", " ").replace("-", " / ")
                 flagged_excerpts.append({"quote": quote, "phrase": phrase, "technique": tech})
 
         if not flagged_excerpts:
