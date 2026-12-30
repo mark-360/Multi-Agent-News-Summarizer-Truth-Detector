@@ -1,5 +1,6 @@
 """Truth Check URL submission and history routes."""
 
+import asyncio
 from datetime import datetime, timezone
 import uuid
 from fastapi import APIRouter, HTTPException, Query
@@ -37,7 +38,8 @@ async def check_url(payload: CheckUrlRequest):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    analysis = analyzer.analyze_story(
+    analysis = await asyncio.to_thread(
+        analyzer.analyze_story,
         title=extracted["title"],
         text=extracted["text"],
         corroboration=1,
@@ -48,6 +50,8 @@ async def check_url(payload: CheckUrlRequest):
                 "url": extracted["url"],
             }
         ],
+        url=extracted["url"],
+        source="url",
     )
 
     db = get_db()

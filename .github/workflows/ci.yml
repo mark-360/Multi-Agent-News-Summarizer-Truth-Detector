@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-and-ml-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install test dependencies
+        run: |
+          pip install --upgrade pip
+          pip install pytest nltk ftfy numpy pandas scikit-learn pyyaml fastapi httpx pymongo pydantic-settings python-dotenv beautifulsoup4 prometheus-client langgraph requests
+
+      - name: Download NLTK punkt_tab
+        run: python -c "import nltk; nltk.download('punkt_tab', quiet=True)"
+
+      - name: Run BERT preprocessing tests
+        working-directory: BERT_Classifier
+        run: pytest tests/test_dataset.py -q
+
+      - name: Run FastAPI backend & Prometheus metrics check
+        working-directory: somnia-fullstack/backend
+        env:
+          USE_FAKE_MODELS: "true"
+        run: |
+          python -c "
+          from fastapi.testclient import TestClient
+          from app.main import app
+          from app.services import analyzer
+
+          out = analyzer.analyze_story('Test headline', 'Officials released a routine budget report on Tuesday.')
+          assert 'nutshell' in out and 'truth_score' in out and 'claims' in out
+
+          client = TestClient(app)
+          r = client.get('/metrics')
+          assert r.status_code == 200
+          assert 'somnia_articles_analyzed_total' in r.text
+          print('Backend + Prometheus metrics OK')
+          "
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install and build React frontend
+        working-directory: somnia-fullstack/frontend
+        run: |
+          npm ci
+          npm run build

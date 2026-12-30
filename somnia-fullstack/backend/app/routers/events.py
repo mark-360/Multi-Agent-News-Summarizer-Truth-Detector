@@ -19,6 +19,7 @@ from ..services import analyzer, image_extractor, newsflash_client
 from ..services.seed_data import SEED_EVENTS
 
 router = APIRouter(prefix="/api", tags=["events"])
+_sync_lock = asyncio.Lock()
 
 TOPIC_CATEGORY_MAP = {
     "world": ["world", "politics", "diplomacy"],
@@ -109,6 +110,7 @@ async def upsert_events(db: AsyncDatabase, raw_events: list[dict[str, Any]]) -> 
     now_iso = datetime.now(timezone.utc).isoformat()
     count = 0
 
+    analyzed_new = 0
     for raw in raw_events:
         norm = newsflash_client.normalize_newsflash_event(raw)
         if not norm["external_id"]:
@@ -121,12 +123,24 @@ async def upsert_events(db: AsyncDatabase, raw_events: list[dict[str, Any]]) -> 
         ):
             continue
 
-        analysis = analyzer.analyze_story(
+        # Skip re-running ML models on stories already analyzed and cached in MongoDB
+        existing = await col.find_one({"external_id": norm["external_id"]}, {"_id": 1})
+        if existing:
+            continue
+
+        if not settings.use_fake_models and analyzed_new >= settings.max_sync_analyze:
+            break
+
+        analysis = await asyncio.to_thread(
+            analyzer.analyze_story,
             title=norm["title"],
             text=norm["summary"],
             corroboration=norm["corroboration"],
             articles=norm["articles"],
+            url=norm.get("url") or "",
+            source="feed",
         )
+        analyzed_new += 1
 
         update_doc = {
             "external_id": norm["external_id"],
@@ -173,6 +187,17 @@ async def sync_events_from_newsflash(
     force: bool = False,
 ) -> int:
     """Sync Newsflash highlights + optional query into MongoDB, respecting TTL and fallback."""
+    if _sync_lock.locked():
+        return 0
+    async with _sync_lock:
+        return await _sync_events_locked(db, q=q, force=force)
+
+
+async def _sync_events_locked(
+    db: AsyncDatabase,
+    q: Optional[str] = None,
+    force: bool = False,
+) -> int:
     col = db["events"]
     total = await col.count_documents({})
 

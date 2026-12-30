@@ -7,6 +7,8 @@ class Settings(BaseSettings):
     newsflash_api_key: str = ""
     newsflash_base_url: str = "https://newsflash.sh"
     use_fake_models: bool = True
+    enable_gemma: bool = True
+    max_sync_analyze: int = 5
     sync_ttl_minutes: int = 15
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 

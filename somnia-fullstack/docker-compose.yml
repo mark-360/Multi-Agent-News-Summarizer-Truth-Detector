@@ -8,5 +8,58 @@ services:
     volumes:
       - somnia_mongo_data:/data/db
 
+  backend:
+    build:
+      context: ..
+      dockerfile: somnia-fullstack/backend/Dockerfile
+    container_name: somnia-backend
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    ports:
+      - "8000:8000"
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: somnia
+      USE_FAKE_MODELS: ${USE_FAKE_MODELS:-true}
+      ENABLE_GEMMA: ${ENABLE_GEMMA:-true}
+      CORS_ORIGINS: http://localhost:5173,http://localhost:8080,http://127.0.0.1:5173
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: somnia-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: somnia-prometheus
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: somnia-grafana
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+
 volumes:
   somnia_mongo_data:

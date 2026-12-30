@@ -1,17 +1,16 @@
-"""Unified analysis entrypoint switching between fake_models.py and real ML adapters.
+"""Unified analysis entrypoint switching between fake_models.py and the LangGraph multi-agent pipeline."""
 
-When USE_FAKE_MODELS=false, replace the NotImplementedError hooks below with imports from:
-- agents/03_claim-extractor.py
-- agents/04_evidence-retriever.py
-- BERT_Classifier/src/
-- Gemma_Propaganda_Detector/
-- Gemma_Propaganda_Judge/
-"""
-
+import sys
+from pathlib import Path
 from typing import Any, Optional
 
 from ..config import settings
+from ..metrics import PIPELINE_FAILURES_TOTAL, record_pipeline_metrics
 from . import fake_models
+
+REPO_ROOT = Path(__file__).resolve().parents[4]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 
 def analyze_story(
@@ -19,6 +18,8 @@ def analyze_story(
     text: str,
     corroboration: int = 1,
     articles: Optional[list[dict[str, Any]]] = None,
+    url: str = "",
+    source: str = "feed",
 ) -> dict[str, Any]:
     """Run summarization, propaganda/truth scoring, and claim extraction."""
     if settings.use_fake_models:
@@ -34,7 +35,7 @@ def analyze_story(
             articles=articles,
             is_propaganda=score_out["is_propaganda"],
         )
-        return {
+        out = {
             "nutshell": summary_out["nutshell"],
             "essential_points": summary_out["essential_points"],
             "truth_score": score_out["truth_score"],
@@ -42,9 +43,17 @@ def analyze_story(
             "flagged_excerpts": score_out["flagged_excerpts"],
             "claims": claims_out,
         }
+        record_pipeline_metrics(out, source=source)
+        return out
 
-    # Real model integration seam (keep exact same return schema)
-    return _run_real_models(title=title, text=text, corroboration=corroboration, articles=articles)
+    return _run_real_models(
+        title=title,
+        text=text,
+        corroboration=corroboration,
+        articles=articles,
+        url=url,
+        source=source,
+    )
 
 
 def _run_real_models(
@@ -52,9 +61,29 @@ def _run_real_models(
     text: str,
     corroboration: int = 1,
     articles: Optional[list[dict[str, Any]]] = None,
+    url: str = "",
+    source: str = "feed",
 ) -> dict[str, Any]:
-    """Adapter seam for plugging in the trained repo models without touching routes or UI."""
-    raise NotImplementedError(
-        "Set USE_FAKE_MODELS=true for local mode, or wire BERT_Classifier, "
-        "Gemma_Propaganda_Detector, Gemma_Propaganda_Judge, and agents/ here."
-    )
+    try:
+        from agents.pipeline import MultiAgentPipeline
+
+        pipe = MultiAgentPipeline.get_shared()
+        result = pipe.run(
+            title=title,
+            text=text,
+            url=url,
+            corroboration=corroboration,
+            articles=articles,
+        )
+        record_pipeline_metrics(result, source=source)
+        return {
+            "nutshell": result["nutshell"],
+            "essential_points": result["essential_points"],
+            "truth_score": result["truth_score"],
+            "is_propaganda": result["is_propaganda"],
+            "flagged_excerpts": result["flagged_excerpts"],
+            "claims": result["claims"],
+        }
+    except Exception:
+        PIPELINE_FAILURES_TOTAL.labels(stage="pipeline_fatal").inc()
+        raise
