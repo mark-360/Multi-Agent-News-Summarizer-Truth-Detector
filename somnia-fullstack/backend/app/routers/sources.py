@@ -100,12 +100,10 @@ async def get_sources():
             stories_read = max(int(src.get("article_count") or 0), agg["reads"])
             framing = _common_framing_label(agg["techniques"], avg_truth)
         else:
-            # Deterministic baseline for Newsflash outlets without local cached stories yet
-            seed_val = sum(ord(c) for c in slug)
-            avg_truth = 78 + (seed_val % 17)
-            prop_rate = 2 + (seed_val % 9)
-            stories_read = max(12, int(src.get("article_count") or 40))
-            framing = _common_framing_label([], avg_truth)
+            avg_truth = 0
+            prop_rate = 0
+            stories_read = 0
+            framing = "Not Yet Analyzed"
 
         items.append(
             SourceDirectoryItem(
