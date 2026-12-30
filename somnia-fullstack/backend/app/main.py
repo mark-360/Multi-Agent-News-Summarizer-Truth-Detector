@@ -1,6 +1,7 @@
 """SOMNIA FastAPI application entrypoint."""
 
 import asyncio
+import traceback
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,7 +16,7 @@ async def _background_sync(db):
     try:
         await events.sync_events_from_newsflash(db, force=False)
     except Exception:
-        pass
+        traceback.print_exc()
 
 
 @asynccontextmanager
