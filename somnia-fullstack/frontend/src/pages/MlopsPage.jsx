@@ -638,11 +638,16 @@ function MlflowTab({ mlflow, selectedExp, onSelectExp }) {
                       {k}
                     </th>
                   ))}
+                  <th style={{ padding: "8px 6px" }}>Hyperparameters</th>
                   <th style={{ padding: "8px 6px" }}>Other Logged Metrics</th>
                 </tr>
               </thead>
               <tbody>
                 {runs.map((r) => {
+                  const paramsStr = Object.entries(r.params || {})
+                    .slice(0, 8)
+                    .map(([k, v]) => `${k}=${v}`)
+                    .join(" · ");
                   const extras = Object.entries(r.metrics || {})
                     .filter(([k]) => !metricKeySet.has(k))
                     .slice(0, 5)
@@ -657,6 +662,9 @@ function MlflowTab({ mlflow, selectedExp, onSelectExp }) {
                           {r.metrics?.[k] !== undefined ? r.metrics[k] : "—"}
                         </td>
                       ))}
+                      <td style={{ padding: "8px 6px", fontSize: "0.78rem", color: "#435c7c" }}>
+                        {paramsStr || "—"}
+                      </td>
                       <td style={{ padding: "8px 6px", fontSize: "0.78rem", color: "#435c7c" }}>
                         {extras || "—"}
                       </td>

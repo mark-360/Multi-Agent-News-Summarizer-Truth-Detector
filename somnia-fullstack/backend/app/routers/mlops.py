@@ -16,6 +16,7 @@ MLFLOW_DATABASES = [
     ("bert", "BERT Propaganda Classifier", REPO_ROOT / "BERT_Classifier" / "mlflow.db"),
     ("t5_local", "T5 Summarizer (Local Baselines & LR Screen)", REPO_ROOT / "T5_Summarizer" / "mlflow.db"),
     ("t5_colab", "T5 Summarizer (Colab L4 Final & Official Test)", REPO_ROOT / "T5_Summarizer" / "mlflow_t5.db"),
+    ("gemma4", "Gemma 4 Propaganda Detector (ProBel LoRA)", REPO_ROOT / "Gemma_Propaganda_Detector" / "mlflow_gemma4.db"),
 ]
 
 
