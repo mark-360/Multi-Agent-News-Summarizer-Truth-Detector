@@ -2,7 +2,7 @@
 
 import time
 from fastapi import Response
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
 
 HTTP_REQUESTS_TOTAL = Counter(
     "somnia_http_requests_total",
@@ -35,6 +35,30 @@ TRUTH_SCORE_HISTOGRAM = Histogram(
     "Distribution of predicted truth scores (0-100)",
     buckets=(10, 20, 30, 40, 50, 60, 70, 80, 90, 100),
 )
+DRIFT_TRUTH_SCORE_PSI = Gauge(
+    "somnia_drift_truth_score_psi",
+    "Population Stability Index for predicted truth scores",
+)
+DRIFT_PROPAGANDA_RATE_DELTA = Gauge(
+    "somnia_drift_propaganda_rate_delta",
+    "Absolute shift in propaganda verdict rate vs baseline",
+)
+FEEDBACK_CORRECTIONS_TOTAL = Counter(
+    "somnia_feedback_corrections_total",
+    "Total human review labels submitted",
+    ["agreed_with_model"],
+)
+
+
+def update_drift_gauges(psi: float, prop_delta: float):
+    DRIFT_TRUTH_SCORE_PSI.set(float(psi))
+    DRIFT_PROPAGANDA_RATE_DELTA.set(float(prop_delta))
+
+
+def record_feedback_metric(agreed: bool):
+    FEEDBACK_CORRECTIONS_TOTAL.labels(
+        agreed_with_model=str(bool(agreed)).lower()
+    ).inc()
 
 
 def record_pipeline_metrics(result, source="feed"):
