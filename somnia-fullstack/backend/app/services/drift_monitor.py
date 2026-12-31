@@ -50,6 +50,19 @@ def bin_truth_scores(scores: list[float]) -> list[float]:
     return [c / total for c in counts]
 
 
+def _smoothed_bin_probs(scores: list[float], alpha: float = 1.0) -> list[float]:
+    """Laplace-smoothed 5-bin proportions for small-sample PSI stability."""
+    counts = [alpha] * len(TRUTH_SCORE_BINS)
+    for raw in scores:
+        val = max(0.0, min(100.0, float(raw)))
+        for idx, (low, high) in enumerate(TRUTH_SCORE_BINS):
+            if low <= val < high:
+                counts[idx] += 1.0
+                break
+    total = sum(counts)
+    return [c / total for c in counts]
+
+
 def classify_drift(psi: float, prop_delta: float, len_shift_pct: float) -> str:
     """Classify overall drift severity from PSI, propaganda rate delta, and length shift."""
     if psi >= 0.25 or prop_delta >= 0.20 or len_shift_pct >= 50.0:
@@ -84,27 +97,22 @@ def compute_drift_report(
     else:
         recent = logs
         baseline = []
-        baseline_source = "reference_default"
+        baseline_source = "collecting_baseline"
 
-    if baseline:
+    if baseline and recent:
         base_scores = [float(d.get("truth_score", 0.0)) for d in baseline]
         base_probs = bin_truth_scores(base_scores)
         base_prop_rate = sum(1 for d in baseline if d.get("is_propaganda")) / len(baseline)
         base_lens = [float(d["text_char_len"]) for d in baseline if float(d.get("text_char_len") or 0) > 0]
         base_avg_len = sum(base_lens) / len(base_lens) if base_lens else DEFAULT_BASELINE_CHAR_LEN
-    else:
-        base_probs = list(DEFAULT_BASELINE_TRUTH_PROBS)
-        base_prop_rate = DEFAULT_BASELINE_PROPAGANDA_RATE
-        base_avg_len = DEFAULT_BASELINE_CHAR_LEN
 
-    if recent:
         rec_scores = [float(d.get("truth_score", 0.0)) for d in recent]
         rec_probs = bin_truth_scores(rec_scores)
         rec_prop_rate = sum(1 for d in recent if d.get("is_propaganda")) / len(recent)
         rec_lens = [float(d["text_char_len"]) for d in recent if float(d.get("text_char_len") or 0) > 0]
-        rec_avg_len = sum(rec_lens) / len(rec_lens) if rec_lens else DEFAULT_BASELINE_CHAR_LEN
+        rec_avg_len = sum(rec_lens) / len(rec_lens) if rec_lens else base_avg_len
 
-        psi = compute_psi(base_probs, rec_probs)
+        psi = compute_psi(_smoothed_bin_probs(base_scores), _smoothed_bin_probs(rec_scores))
         prop_delta = round(abs(rec_prop_rate - base_prop_rate), 4)
         len_shift_pct = round(abs(rec_avg_len - base_avg_len) / max(base_avg_len, 1.0) * 100.0, 1)
         sla_breaches = sum(1 for d in recent if float(d.get("total_latency_s") or 0.0) > sla_seconds)
@@ -112,7 +120,27 @@ def compute_drift_report(
         err_count = sum(1 for d in recent if int(d.get("errors_count") or 0) > 0)
         recent_error_rate_pct = round(100.0 * err_count / len(recent), 1)
         status = classify_drift(psi, prop_delta, len_shift_pct)
+    elif recent:
+        base_probs = [0.0] * len(TRUTH_SCORE_BINS)
+        base_prop_rate = 0.0
+        base_avg_len = 0.0
+        rec_scores = [float(d.get("truth_score", 0.0)) for d in recent]
+        rec_probs = bin_truth_scores(rec_scores)
+        rec_prop_rate = sum(1 for d in recent if d.get("is_propaganda")) / len(recent)
+        rec_lens = [float(d["text_char_len"]) for d in recent if float(d.get("text_char_len") or 0) > 0]
+        rec_avg_len = sum(rec_lens) / len(rec_lens) if rec_lens else 0.0
+        psi = 0.0
+        prop_delta = 0.0
+        len_shift_pct = 0.0
+        sla_breaches = sum(1 for d in recent if float(d.get("total_latency_s") or 0.0) > sla_seconds)
+        sla_breach_rate_pct = round(100.0 * sla_breaches / len(recent), 1)
+        err_count = sum(1 for d in recent if int(d.get("errors_count") or 0) > 0)
+        recent_error_rate_pct = round(100.0 * err_count / len(recent), 1)
+        status = "insufficient_data"
     else:
+        base_probs = [0.0] * len(TRUTH_SCORE_BINS)
+        base_prop_rate = 0.0
+        base_avg_len = 0.0
         rec_probs = [0.0] * len(TRUTH_SCORE_BINS)
         rec_prop_rate = 0.0
         rec_avg_len = 0.0
