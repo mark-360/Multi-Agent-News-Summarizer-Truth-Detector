@@ -580,9 +580,17 @@ function MlflowTab({ mlflow, selectedExp, onSelectExp }) {
   const current = experiments.find((e) => e.id === selectedExp) || experiments[0];
   const runs = current?.runs || [];
 
-  const metricKeys = Array.from(
-    new Set(runs.flatMap((r) => Object.keys(r.metrics || {})))
-  ).slice(0, 7);
+  const keyCounts = {};
+  for (const r of runs) {
+    for (const k of Object.keys(r.metrics || {})) {
+      keyCounts[k] = (keyCounts[k] || 0) + 1;
+    }
+  }
+  const metricKeys = Object.entries(keyCounts)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 7)
+    .map(([k]) => k);
+  const metricKeySet = new Set(metricKeys);
 
   return (
     <div>
@@ -630,20 +638,31 @@ function MlflowTab({ mlflow, selectedExp, onSelectExp }) {
                       {k}
                     </th>
                   ))}
+                  <th style={{ padding: "8px 6px" }}>Other Logged Metrics</th>
                 </tr>
               </thead>
               <tbody>
-                {runs.map((r) => (
-                  <tr key={r.run_id} style={{ borderBottom: "1px solid #edf2f8" }}>
-                    <td style={{ padding: "8px 6px", fontWeight: 600 }}>{r.name}</td>
-                    <td style={{ padding: "8px 6px" }}>{r.status}</td>
-                    {metricKeys.map((k) => (
-                      <td key={k} style={{ padding: "8px 6px" }}>
-                        {r.metrics?.[k] !== undefined ? r.metrics[k] : "—"}
+                {runs.map((r) => {
+                  const extras = Object.entries(r.metrics || {})
+                    .filter(([k]) => !metricKeySet.has(k))
+                    .slice(0, 5)
+                    .map(([k, v]) => `${k}=${v}`)
+                    .join(" · ");
+                  return (
+                    <tr key={r.run_id} style={{ borderBottom: "1px solid #edf2f8" }}>
+                      <td style={{ padding: "8px 6px", fontWeight: 600 }}>{r.name}</td>
+                      <td style={{ padding: "8px 6px" }}>{r.status}</td>
+                      {metricKeys.map((k) => (
+                        <td key={k} style={{ padding: "8px 6px" }}>
+                          {r.metrics?.[k] !== undefined ? r.metrics[k] : "—"}
+                        </td>
+                      ))}
+                      <td style={{ padding: "8px 6px", fontSize: "0.78rem", color: "#435c7c" }}>
+                        {extras || "—"}
                       </td>
-                    ))}
-                  </tr>
-                ))}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           )}

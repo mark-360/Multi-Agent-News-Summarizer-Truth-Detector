@@ -94,16 +94,12 @@ async def get_sources():
     for src in source_docs:
         slug = src["slug"]
         agg = stats_by_slug.get(slug)
-        if agg and agg["scores"]:
-            avg_truth = round(sum(agg["scores"]) / len(agg["scores"]))
-            prop_rate = round((agg["prop"] / len(agg["scores"])) * 100)
-            stories_read = max(int(src.get("article_count") or 0), agg["reads"])
-            framing = _common_framing_label(agg["techniques"], avg_truth)
-        else:
-            avg_truth = 0
-            prop_rate = 0
-            stories_read = 0
-            framing = "Not Yet Analyzed"
+        if not (agg and agg["scores"]):
+            continue
+        avg_truth = round(sum(agg["scores"]) / len(agg["scores"]))
+        prop_rate = round((agg["prop"] / len(agg["scores"])) * 100)
+        stories_read = len(agg["scores"])
+        framing = _common_framing_label(agg["techniques"], avg_truth)
 
         items.append(
             SourceDirectoryItem(
