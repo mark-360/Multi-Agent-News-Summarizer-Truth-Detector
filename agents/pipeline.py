@@ -159,16 +159,33 @@ class MultiAgentPipeline:
         }
 
     def _node_aggregate(self, state):
-        final = _ver_mod.aggregate_final_result(
-            summary_out=state["summary_out"],
-            bert_out=state.get("bert_out"),
-            detector_out=state.get("detector_out"),
-            judge_out=state.get("judge_out"),
-            verifier_out=state.get("verifier_out"),
-            corroboration=state.get("corroboration", 1),
-        )
-        final["_timings"] = state.get("timings", {})
-        final["_errors"] = state.get("errors", [])
+        t0 = time.perf_counter()
+        errors = list(state.get("errors") or [])
+        timings = dict(state.get("timings") or {})
+        try:
+            final = _ver_mod.aggregate_final_result(
+                summary_out=state["summary_out"],
+                bert_out=state.get("bert_out"),
+                detector_out=state.get("detector_out"),
+                judge_out=state.get("judge_out"),
+                verifier_out=state.get("verifier_out"),
+                corroboration=state.get("corroboration", 1),
+                gemma_client=self.gemma,
+            )
+        except Exception as exc:
+            errors.append(f"final_judge: {exc}")
+            final = _ver_mod.aggregate_final_result(
+                summary_out=state["summary_out"],
+                bert_out=state.get("bert_out"),
+                detector_out=state.get("detector_out"),
+                judge_out=state.get("judge_out"),
+                verifier_out=state.get("verifier_out"),
+                corroboration=state.get("corroboration", 1),
+                gemma_client=None,
+            )
+        timings["final_judge"] = round(time.perf_counter() - t0, 3)
+        final["_timings"] = timings
+        final["_errors"] = errors
         return {"final_result": final}
 
     def run(self, title, text, url="", corroboration=1, articles=None):

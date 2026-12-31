@@ -321,18 +321,96 @@ def _legacy_claims(result):
 
 # The original team's final scoring and propaganda rules remain intact.
 # Website truth_score is a legacy composite and may exist even without a factual score.
-def aggregate_final_result(summary_out, bert_out, detector_out, judge_out, verifier_out, corroboration=1):
+FINAL_SCORE_PROMPT = """You are the Final Reliability & Truth Scoring Judge for a multi-agent news analysis system.
+Given the upstream agent outputs (summary, BERT propaganda scores, Propaganda Detector, Validation Judge, and Claim Verification results), assign an honest, calibrated truth_score from 0 to 100.
+
+Scoring rubric:
+- 85 to 100: Claims are corroborated by independent retrieved sources AND reporting is factual/non-propagandistic.
+- 65 to 84: Neutral, factual reporting with partial or uncorroborated evidence (no contradictions, no manipulation).
+- 45 to 64: Mixed/contested evidence, notable framing bias, or unverified claims with manipulative rhetoric.
+- 20 to 44: Propaganda detected or key claims conflict with independent reporting.
+- 0 to 19: Key factual claims are directly contradicted by credible sources AND/OR severe propaganda.
+
+Rules:
+1. Do NOT give 90+ unless claims were actually corroborated by independent sources. Unverified neutral news belongs in 65 to 80, not 95 to 100.
+2. Base your score strictly on the upstream agent evidence provided below.
+3. Return ONLY valid JSON:
+{{"truth_score": 72, "reasoning": "One to two clear sentences explaining the score."}}
+
+Upstream Agent Evidence:
+{evidence}"""
+
+
+def score_final_with_judge(summary_out, bert_out, detector_out, judge_out, verifier_out, gemma_client=None):
+    client = gemma_client
+    if client is None:
+        from agents.gemma_client import GemmaClient
+        client = GemmaClient.get_shared()
+
+    payload = {
+        "summary": (summary_out or {}).get("nutshell", ""),
+        "bert": {
+            "propaganda_ratio": (bert_out or {}).get("article_propaganda_ratio"),
+            "mean_sentence_score": (bert_out or {}).get("mean_sentence_score"),
+            "flagged_sentences": (bert_out or {}).get("flagged_sentence_count"),
+            "total_sentences": (bert_out or {}).get("total_sentence_count"),
+        },
+        "propaganda_detector": {
+            "verdict": (detector_out or {}).get("verdict"),
+            "techniques": (detector_out or {}).get("techniques", []),
+            "explanation": (detector_out or {}).get("explanation", ""),
+        },
+        "validation_judge": {
+            "verdict": (judge_out or {}).get("verdict"),
+            "confidence": (judge_out or {}).get("confidence"),
+            "explanation": (judge_out or {}).get("explanation", ""),
+        },
+        "claim_verification": {
+            "factual_score": (verifier_out or {}).get("factual_score"),
+            "verification": (verifier_out or {}).get("verification", {}),
+            "claims": [
+                {
+                    "claim": c.get("claim", ""),
+                    "status": c.get("status", ""),
+                    "reasoning": c.get("reasoning", ""),
+                    "source": c.get("evidence_label", ""),
+                }
+                for c in (verifier_out or {}).get("claims", [])
+            ],
+        },
+    }
+    prompt = FINAL_SCORE_PROMPT.format(evidence=json.dumps(payload, ensure_ascii=False))
+    parsed, _ = client.generate_json(prompt=prompt, use_lora=False, max_new_tokens=160)
+    if not isinstance(parsed, dict) or parsed.get("truth_score") is None:
+        raise ValueError("Final score judge returned invalid JSON")
+    score = max(0, min(100, int(round(float(parsed["truth_score"])))))
+    reasoning = str(parsed.get("reasoning") or "").strip()
+    return score, reasoning
+
+
+def aggregate_final_result(summary_out, bert_out, detector_out, judge_out, verifier_out, corroboration=1, gemma_client=None):
     if judge_out and judge_out.get("verdict"):
         is_propaganda = judge_out["verdict"] == "propaganda"
     else:
         is_propaganda = (detector_out or {}).get("verdict") == "propaganda"
 
-    factual_score = (verifier_out or {}).get("factual_score")
-    if factual_score is not None:
-        truth_score = int(factual_score)
+    score_reasoning = ""
+    if gemma_client is not None:
+        truth_score, score_reasoning = score_final_with_judge(
+            summary_out=summary_out,
+            bert_out=bert_out,
+            detector_out=detector_out,
+            judge_out=judge_out,
+            verifier_out=verifier_out,
+            gemma_client=gemma_client,
+        )
     else:
-        bert_ratio = float((bert_out or {}).get("article_propaganda_ratio", 0.0))
-        truth_score = max(0, min(100, int(round((1.0 - bert_ratio) * 100))))
+        factual_score = (verifier_out or {}).get("factual_score")
+        if factual_score is not None:
+            truth_score = int(factual_score)
+        else:
+            bert_mean = float((bert_out or {}).get("mean_sentence_score", 0.0))
+            truth_score = max(0, min(100, int(round((1.0 - bert_mean) * 100))))
 
     flagged_excerpts = []
     if is_propaganda:
@@ -357,6 +435,7 @@ def aggregate_final_result(summary_out, bert_out, detector_out, judge_out, verif
         "nutshell": summary_out["nutshell"],
         "essential_points": summary_out["essential_points"],
         "truth_score": int(truth_score),
+        "score_reasoning": score_reasoning,
         "is_propaganda": bool(is_propaganda),
         "flagged_excerpts": flagged_excerpts[:3],
         "claims": _legacy_claims(verifier_out),
