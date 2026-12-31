@@ -29,6 +29,10 @@ jobs:
         working-directory: BERT_Classifier
         run: pytest tests/test_dataset.py -q
 
+      - name: Run MLOps drift & feedback tests
+        working-directory: somnia-fullstack/backend
+        run: pytest tests/test_mlops_drift_feedback.py -q
+
       - name: Run FastAPI backend & Prometheus metrics check
         working-directory: somnia-fullstack/backend
         env:

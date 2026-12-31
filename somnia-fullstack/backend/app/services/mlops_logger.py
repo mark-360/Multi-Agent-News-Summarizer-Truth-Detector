@@ -71,6 +71,7 @@ def _compute_eval_record(
         "verified_claims_count": verified_count,
         "claim_verification_rate": claim_verification_rate,
         "summary_compression_ratio": compression_ratio,
+        "text_char_len": len(text or ""),
         "bert_judge_agreement": bert_judge_agreement,
         "timings": clean_timings,
         "total_latency_s": float(total_latency_s or 0.0),

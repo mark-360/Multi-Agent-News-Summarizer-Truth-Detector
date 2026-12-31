@@ -91,3 +91,22 @@ export function getMlopsPrometheus() {
 export function getMlopsMlflow() {
   return request("/api/mlops/mlflow");
 }
+
+export function getMlopsDrift() {
+  return request("/api/mlops/drift");
+}
+
+export function getMlopsFeedback(limit = 30) {
+  return request(`/api/mlops/feedback?limit=${limit}`);
+}
+
+export function submitMlopsFeedback(payload) {
+  return request("/api/mlops/feedback", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getFeedbackExportUrl() {
+  return `${API_BASE}/api/mlops/feedback/export`;
+}

@@ -62,3 +62,7 @@ async def ensure_indexes(db: AsyncDatabase) -> None:
 
     fishing_stats = db["fishing_stats"]
     await fishing_stats.create_index([("client_id", ASCENDING)], unique=True)
+
+    feedback = db["feedback"]
+    await feedback.create_index([("created_at", DESCENDING)])
+    await feedback.create_index([("exported_for_retrain", ASCENDING)])

@@ -1,10 +1,19 @@
 import React, { useEffect, useState } from "react";
-import { getMlopsMlflow, getMlopsOverview, getMlopsPrometheus } from "../api/client";
+import {
+  getFeedbackExportUrl,
+  getMlopsDrift,
+  getMlopsFeedback,
+  getMlopsMlflow,
+  getMlopsOverview,
+  getMlopsPrometheus,
+  submitMlopsFeedback,
+} from "../api/client";
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 
 const TABS = [
   { id: "overview", label: "Live Eval & Metrics" },
+  { id: "drift", label: "Drift & Retraining" },
   { id: "grafana", label: "Telemetry Dashboard" },
   { id: "prometheus", label: "Prometheus" },
   { id: "mlflow", label: "MLflow Experiments" },
@@ -31,6 +40,8 @@ export default function MlopsPage() {
   const [overview, setOverview] = useState(null);
   const [prom, setProm] = useState(null);
   const [mlflow, setMlflow] = useState(null);
+  const [drift, setDrift] = useState(null);
+  const [feedback, setFeedback] = useState(null);
   const [selectedExp, setSelectedExp] = useState("bert");
   const [showRawProm, setShowRawProm] = useState(false);
   const [rawProm, setRawProm] = useState("");
@@ -41,14 +52,18 @@ export default function MlopsPage() {
     setLoading(true);
     setError("");
     try {
-      const [ov, pr, ml] = await Promise.all([
+      const [ov, pr, ml, dr, fb] = await Promise.all([
         getMlopsOverview(25),
         getMlopsPrometheus(),
         getMlopsMlflow(),
+        getMlopsDrift().catch(() => null),
+        getMlopsFeedback(30).catch(() => null),
       ]);
       setOverview(ov);
       setProm(pr);
       setMlflow(ml);
+      setDrift(dr);
+      setFeedback(fb);
     } catch (err) {
       setError(err.message || "Failed to connect to backend MLOps endpoints.");
     } finally {
@@ -142,6 +157,15 @@ export default function MlopsPage() {
               stages={stages}
               maxStage={maxStage}
               runs={runs}
+            />
+          )}
+
+          {activeTab === "drift" && (
+            <DriftAndRetrainingTab
+              drift={drift}
+              feedback={feedback}
+              runs={runs}
+              onFeedbackSubmitted={loadAll}
             />
           )}
 
@@ -676,6 +700,351 @@ function MlflowTab({ mlflow, selectedExp, onSelectExp }) {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+const DRIFT_STATUS_STYLES = {
+  stable: { label: "Stable", bg: "#e7f4f0", color: "#25695b", border: "#b9dfd5" },
+  moderate_drift: { label: "Moderate Drift", bg: "#fdf6e7", color: "#8f6214", border: "#ead09a" },
+  significant_drift: { label: "Significant Drift", bg: "#fbeaea", color: "#a63a3a", border: "#e5b2b2" },
+  insufficient_data: { label: "Insufficient Data", bg: "#f1f5fa", color: "#435c7c", border: "#d4e0ef" },
+};
+
+function DriftAndRetrainingTab({ drift, feedback, runs, onFeedbackSubmitted }) {
+  const [selectedRunIdx, setSelectedRunIdx] = useState("");
+  const [title, setTitle] = useState("");
+  const [text, setText] = useState("");
+  const [url, setUrl] = useState("");
+  const [modelIsProp, setModelIsProp] = useState(false);
+  const [modelTruthScore, setModelTruthScore] = useState(50);
+  const [humanIsProp, setHumanIsProp] = useState(false);
+  const [reviewerNote, setReviewerNote] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitMsg, setSubmitMsg] = useState("");
+  const [submitErr, setSubmitErr] = useState("");
+
+  function handleSelectRun(value) {
+    setSelectedRunIdx(value);
+    if (value === "") return;
+    const run = runs[Number(value)];
+    if (!run) return;
+    setTitle(run.title || "");
+    setUrl(run.url || "");
+    setModelIsProp(Boolean(run.is_propaganda));
+    setModelTruthScore(Number(run.truth_score ?? 50));
+    setHumanIsProp(Boolean(run.is_propaganda));
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setSubmitErr("");
+    setSubmitMsg("");
+    if (!title.trim()) {
+      setSubmitErr("Please enter an article title before submitting.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await submitMlopsFeedback({
+        title: title.trim(),
+        text: text.trim(),
+        url: url.trim(),
+        model_is_propaganda: modelIsProp,
+        model_truth_score: Number(modelTruthScore) || 50,
+        human_is_propaganda: humanIsProp,
+        reviewer_note: reviewerNote.trim(),
+      });
+      setSubmitMsg("Review saved and Prometheus feedback counter updated.");
+      setReviewerNote("");
+      setText("");
+      await onFeedbackSubmitted();
+    } catch (err) {
+      setSubmitErr(err.message || "Failed to save feedback.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const statusKey = drift?.status || "insufficient_data";
+  const statusStyle = DRIFT_STATUS_STYLES[statusKey] || DRIFT_STATUS_STYLES.insufficient_data;
+  const retrainNeeded = Boolean(drift?.retraining_recommended);
+  const reasons = drift?.reasons || [];
+  const binLabels = drift?.bin_labels || ["0-19", "20-39", "40-59", "60-79", "80-100"];
+  const baseBins = drift?.baseline_bins || [0, 0, 0, 0, 0];
+  const recentBins = drift?.recent_bins || [0, 0, 0, 0, 0];
+  const maxBinPct = Math.max(...baseBins, ...recentBins, 10);
+  const fbSummary = feedback?.summary || {};
+  const fbItems = feedback?.items || [];
+
+  return (
+    <div>
+      <div
+        style={{
+          ...CARD,
+          background: retrainNeeded ? "#fdf2f2" : statusStyle.bg,
+          borderColor: retrainNeeded ? "#e5a3a3" : statusStyle.border,
+          color: retrainNeeded ? "#8f2424" : statusStyle.color,
+        }}
+      >
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "8px", alignItems: "center" }}>
+          <div>
+            <strong>Drift Status: {statusStyle.label}</strong>
+            {" · "}
+            <span>
+              Baseline: <code>{drift?.baseline_source || "reference_default"}</code> ({drift?.baseline_count ?? 0} baseline / {drift?.recent_count ?? 0} recent runs)
+            </span>
+          </div>
+          <span
+            style={{
+              padding: "3px 10px",
+              borderRadius: "999px",
+              fontSize: "0.78rem",
+              fontWeight: 700,
+              background: retrainNeeded ? "#b43232" : "#25695b",
+              color: "#ffffff",
+            }}
+          >
+            {retrainNeeded ? "Retraining Recommended" : "No Retraining Needed"}
+          </span>
+        </div>
+        {reasons.length > 0 && (
+          <ul style={{ margin: "8px 0 0", paddingLeft: "18px", fontSize: "0.86rem" }}>
+            {reasons.map((reason, idx) => (
+              <li key={idx}>{reason}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+          gap: "10px",
+          marginBottom: "16px",
+        }}
+      >
+        <StatCard
+          label="Truth Score PSI"
+          value={drift ? drift.truth_score_psi.toFixed(3) : "—"}
+          accent={(drift?.truth_score_psi ?? 0) >= 0.25 ? "#b44b4b" : "#2b6b5d"}
+        />
+        <StatCard
+          label="Propaganda Rate Shift"
+          value={drift ? `${(drift.propaganda_rate_delta * 100).toFixed(1)}%` : "—"}
+          accent={(drift?.propaganda_rate_delta ?? 0) >= 0.2 ? "#b44b4b" : "#1e324b"}
+        />
+        <StatCard
+          label="Article Length Shift"
+          value={drift ? `${drift.article_length_shift_pct.toFixed(1)}%` : "—"}
+        />
+        <StatCard
+          label="60s SLA Breach Rate"
+          value={drift ? `${drift.sla_breach_rate_pct.toFixed(1)}%` : "—"}
+          accent={(drift?.sla_breach_rate_pct ?? 0) > 0 ? "#b44b4b" : "#2b6b5d"}
+        />
+        <StatCard
+          label="Human Corrections"
+          value={`${fbSummary.corrections_count ?? drift?.corrections_count ?? 0}/${fbSummary.total_reviews ?? drift?.total_feedback ?? 0}`}
+        />
+      </div>
+
+      <div style={CARD}>
+        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "8px", marginBottom: "12px" }}>
+          <h3 style={{ ...SECTION_HEADING, margin: 0 }}>Truth Score Distribution: Baseline vs. Recent</h3>
+          <span className="muted-note" style={{ fontSize: "0.78rem" }}>
+            <span style={{ display: "inline-block", width: "10px", height: "10px", background: "#9bb5d6", borderRadius: "2px", marginRight: "4px" }} />
+            Baseline
+            <span style={{ display: "inline-block", width: "10px", height: "10px", background: "#2b6b5d", borderRadius: "2px", margin: "0 4px 0 12px" }} />
+            Recent
+          </span>
+        </div>
+        <div style={{ display: "grid", gap: "10px" }}>
+          {binLabels.map((label, idx) => (
+            <div key={label} style={{ display: "grid", gridTemplateColumns: "64px 1fr 90px", alignItems: "center", gap: "10px" }}>
+              <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "#2b4260" }}>{label}</span>
+              <div style={{ display: "grid", gap: "4px" }}>
+                <div style={{ height: "10px", background: "#eaf1fa", borderRadius: "5px", overflow: "hidden" }}>
+                  <div style={{ width: `${(baseBins[idx] / maxBinPct) * 100}%`, height: "100%", background: "#9bb5d6" }} />
+                </div>
+                <div style={{ height: "10px", background: "#eaf1fa", borderRadius: "5px", overflow: "hidden" }}>
+                  <div style={{ width: `${(recentBins[idx] / maxBinPct) * 100}%`, height: "100%", background: "#2b6b5d" }} />
+                </div>
+              </div>
+              <span style={{ fontSize: "0.78rem", textAlign: "right", color: "#435c7c" }}>
+                {baseBins[idx]}% / {recentBins[idx]}%
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div style={CARD}>
+        <h3 style={SECTION_HEADING}>Human Review & Relabeling</h3>
+        <form onSubmit={handleSubmit} style={{ display: "grid", gap: "10px" }}>
+          {runs.length > 0 && (
+            <label style={{ display: "grid", gap: "4px", fontSize: "0.84rem", color: "#435c7c" }}>
+              Prefill from recent inference run (optional)
+              <select
+                value={selectedRunIdx}
+                onChange={(e) => handleSelectRun(e.target.value)}
+                style={{ padding: "8px", borderRadius: "6px", border: "1px solid #d4e0ef" }}
+              >
+                <option value="">-- Choose a logged run --</option>
+                {runs.map((r, idx) => (
+                  <option key={`${r.created_at || idx}-${idx}`} value={String(idx)}>
+                    {r.title || "(untitled)"} ({r.is_propaganda ? "Propaganda" : "Not Propaganda"}, {r.truth_score}/100)
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "10px" }}>
+            <label style={{ display: "grid", gap: "4px", fontSize: "0.84rem", color: "#435c7c" }}>
+              Article Title *
+              <input
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Headline or story title"
+                style={{ padding: "8px", borderRadius: "6px", border: "1px solid #d4e0ef" }}
+              />
+            </label>
+            <label style={{ display: "grid", gap: "4px", fontSize: "0.84rem", color: "#435c7c" }}>
+              Model Truth Score (0–100)
+              <input
+                type="number"
+                min="0"
+                max="100"
+                value={modelTruthScore}
+                onChange={(e) => setModelTruthScore(e.target.value)}
+                style={{ padding: "8px", borderRadius: "6px", border: "1px solid #d4e0ef" }}
+              />
+            </label>
+          </div>
+
+          <label style={{ display: "grid", gap: "4px", fontSize: "0.84rem", color: "#435c7c" }}>
+            Article Text / Excerpt (optional, used for retraining)
+            <textarea
+              rows={2}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Paste excerpt for retraining dataset..."
+              style={{ padding: "8px", borderRadius: "6px", border: "1px solid #d4e0ef", fontFamily: "inherit" }}
+            />
+          </label>
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "18px", alignItems: "center", fontSize: "0.86rem" }}>
+            <label style={{ display: "flex", alignItems: "center", gap: "6px", color: "#2b4260" }}>
+              Model Verdict:
+              <select
+                value={modelIsProp ? "prop" : "not_prop"}
+                onChange={(e) => setModelIsProp(e.target.value === "prop")}
+                style={{ padding: "5px 8px", borderRadius: "6px", border: "1px solid #d4e0ef" }}
+              >
+                <option value="not_prop">Not Propaganda</option>
+                <option value="prop">Propaganda</option>
+              </select>
+            </label>
+
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <span style={{ color: "#2b4260", fontWeight: 600 }}>Human Label:</span>
+              <button
+                type="button"
+                onClick={() => setHumanIsProp(false)}
+                className={`nav-pill${!humanIsProp ? " active" : ""}`}
+                style={{ cursor: "pointer" }}
+              >
+                Not Propaganda
+              </button>
+              <button
+                type="button"
+                onClick={() => setHumanIsProp(true)}
+                className={`nav-pill${humanIsProp ? " active" : ""}`}
+                style={{ cursor: "pointer" }}
+              >
+                Propaganda
+              </button>
+            </div>
+          </div>
+
+          <input
+            type="text"
+            value={reviewerNote}
+            onChange={(e) => setReviewerNote(e.target.value)}
+            placeholder="Optional reviewer note (e.g., 'Loaded language in lead paragraph')"
+            style={{ padding: "8px", borderRadius: "6px", border: "1px solid #d4e0ef" }}
+          />
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "center" }}>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="nav-pill active"
+              style={{ cursor: submitting ? "wait" : "pointer" }}
+            >
+              {submitting ? "Saving..." : "Submit Human Review"}
+            </button>
+            <a
+              href={getFeedbackExportUrl()}
+              download="feedback_retrain.jsonl"
+              className="nav-pill"
+              style={{ textDecoration: "none" }}
+            >
+              Export JSONL for Retraining
+            </a>
+            {submitMsg && <span style={{ color: "#25695b", fontSize: "0.84rem" }}>{submitMsg}</span>}
+            {submitErr && <span style={{ color: "#a63a3a", fontSize: "0.84rem" }}>{submitErr}</span>}
+          </div>
+        </form>
+      </div>
+
+      <div style={{ ...CARD, overflowX: "auto" }}>
+        <h3 style={SECTION_HEADING}>Recent Human Reviews ({fbSummary.total_reviews ?? fbItems.length})</h3>
+        {fbItems.length === 0 ? (
+          <p className="muted-note">No human reviews submitted yet.</p>
+        ) : (
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85rem" }}>
+            <thead>
+              <tr style={{ textAlign: "left", borderBottom: "1px solid #d4e0ef", color: "#435c7c" }}>
+                <th style={{ padding: "8px 6px" }}>Title</th>
+                <th style={{ padding: "8px 6px" }}>Model</th>
+                <th style={{ padding: "8px 6px" }}>Human</th>
+                <th style={{ padding: "8px 6px" }}>Agreement</th>
+                <th style={{ padding: "8px 6px" }}>Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {fbItems.map((item) => (
+                <tr key={item.id} style={{ borderBottom: "1px solid #edf2f8" }}>
+                  <td style={{ padding: "8px 6px", maxWidth: "260px" }}>{item.title}</td>
+                  <td style={{ padding: "8px 6px" }}>{item.model_is_propaganda ? "Propaganda" : "Not Propaganda"}</td>
+                  <td style={{ padding: "8px 6px", fontWeight: 600 }}>
+                    {item.human_is_propaganda ? "Propaganda" : "Not Propaganda"}
+                  </td>
+                  <td style={{ padding: "8px 6px" }}>
+                    <span
+                      style={{
+                        padding: "2px 8px",
+                        borderRadius: "6px",
+                        fontSize: "0.78rem",
+                        fontWeight: 600,
+                        background: item.agreed_with_model ? "#e7f4f0" : "#fbeaea",
+                        color: item.agreed_with_model ? "#25695b" : "#a63a3a",
+                      }}
+                    >
+                      {item.agreed_with_model ? "Agreed" : "Correction"}
+                    </span>
+                  </td>
+                  <td style={{ padding: "8px 6px", color: "#435c7c" }}>{item.reviewer_note || "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
     </div>
   );
 }

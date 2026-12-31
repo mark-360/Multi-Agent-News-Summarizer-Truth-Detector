@@ -1,12 +1,18 @@
 """MLOps overview, live Prometheus telemetry, and MLflow experiment reader API."""
 
+import json
 import sqlite3
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Response
 from prometheus_client import REGISTRY
 
 from ..config import settings
 from ..db import get_db
+from ..metrics import record_feedback_metric, update_drift_gauges
+from ..schemas import FeedbackItem, FeedbackRequest
+from ..services.drift_monitor import compute_drift_report
 
 router = APIRouter(prefix="/api/mlops", tags=["mlops"])
 
@@ -256,3 +262,130 @@ async def mlops_mlflow():
             }
         )
     return {"experiments": experiments}
+
+
+@router.get("/drift")
+async def mlops_drift():
+    db = get_db()
+    logs = (
+        await db["inference_logs"]
+        .find({}, {"_id": 0})
+        .sort("created_at", -1)
+        .limit(200)
+        .to_list(length=200)
+    )
+    feedback_docs = (
+        await db["feedback"]
+        .find({}, {"_id": 0})
+        .sort("created_at", -1)
+        .limit(500)
+        .to_list(length=500)
+    )
+    report = compute_drift_report(logs, feedback_docs)
+    update_drift_gauges(report["truth_score_psi"], report["propaganda_rate_delta"])
+    return report
+
+
+@router.post("/feedback", response_model=FeedbackItem)
+async def submit_feedback(payload: FeedbackRequest):
+    db = get_db()
+    agreed = payload.model_is_propaganda == payload.human_is_propaganda
+    doc = {
+        "id": uuid.uuid4().hex[:12],
+        "title": payload.title.strip(),
+        "text": payload.text.strip(),
+        "url": payload.url.strip(),
+        "model_is_propaganda": bool(payload.model_is_propaganda),
+        "model_truth_score": int(payload.model_truth_score),
+        "human_is_propaganda": bool(payload.human_is_propaganda),
+        "agreed_with_model": bool(agreed),
+        "reviewer_note": payload.reviewer_note.strip(),
+        "exported_for_retrain": False,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db["feedback"].insert_one(doc)
+    record_feedback_metric(agreed)
+    return FeedbackItem(**{k: v for k, v in doc.items() if k != "_id"})
+
+
+@router.get("/feedback")
+async def list_feedback(limit: int = Query(default=30, ge=1, le=100)):
+    db = get_db()
+    col = db["feedback"]
+    docs = (
+        await col.find({}, {"_id": 0})
+        .sort("created_at", -1)
+        .limit(limit)
+        .to_list(length=limit)
+    )
+    all_docs = (
+        await col.find({}, {"_id": 0, "agreed_with_model": 1, "exported_for_retrain": 1})
+        .limit(1000)
+        .to_list(length=1000)
+    )
+    total = len(all_docs)
+    agreed_count = sum(1 for d in all_docs if d.get("agreed_with_model"))
+    corrections_count = total - agreed_count
+    unexported_count = sum(1 for d in all_docs if not d.get("exported_for_retrain"))
+    agreement_pct = round(100.0 * agreed_count / total, 1) if total > 0 else 0.0
+
+    for doc in docs:
+        dt = doc.get("created_at")
+        if hasattr(dt, "isoformat"):
+            doc["created_at"] = dt.isoformat()
+
+    return {
+        "summary": {
+            "total_reviews": total,
+            "corrections_count": corrections_count,
+            "unexported_count": unexported_count,
+            "model_agreement_pct": agreement_pct,
+        },
+        "items": docs,
+    }
+
+
+@router.get("/feedback/export")
+async def export_feedback(mark_exported: bool = Query(default=False)):
+    db = get_db()
+    col = db["feedback"]
+    docs = (
+        await col.find({}, {"_id": 0})
+        .sort("created_at", 1)
+        .to_list(length=5000)
+    )
+
+    lines = []
+    exported_ids = []
+    for doc in docs:
+        text = str(doc.get("text") or doc.get("title") or "").strip()
+        human_prop = bool(doc.get("human_is_propaganda"))
+        created_at = doc.get("created_at")
+        if hasattr(created_at, "isoformat"):
+            created_at = created_at.isoformat()
+        row = {
+            "id": str(doc.get("id") or ""),
+            "title": str(doc.get("title") or ""),
+            "text": text,
+            "url": str(doc.get("url") or ""),
+            "label": 1 if human_prop else 0,
+            "is_propaganda": human_prop,
+            "model_was_right": bool(doc.get("agreed_with_model")),
+            "reviewer_note": str(doc.get("reviewer_note") or ""),
+            "created_at": str(created_at or ""),
+        }
+        lines.append(json.dumps(row, ensure_ascii=False))
+        if doc.get("id"):
+            exported_ids.append(doc["id"])
+
+    if mark_exported and exported_ids:
+        await col.update_many(
+            {"id": {"$in": exported_ids}},
+            {"$set": {"exported_for_retrain": True}},
+        )
+
+    return Response(
+        content="\n".join(lines),
+        media_type="application/x-ndjson",
+        headers={"Content-Disposition": "attachment; filename=feedback_retrain.jsonl"},
+    )

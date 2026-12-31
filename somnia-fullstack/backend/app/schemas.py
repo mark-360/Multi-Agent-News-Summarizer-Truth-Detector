@@ -146,3 +146,27 @@ class FishingGuessResponse(BaseModel):
     is_propaganda: bool
     fish_type: Literal["blue", "coral", "mint"]
     stats: FishingStatsResponse
+
+
+class FeedbackRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=300)
+    text: str = Field(default="", max_length=20000)
+    url: str = ""
+    model_is_propaganda: bool
+    model_truth_score: int = Field(default=50, ge=0, le=100)
+    human_is_propaganda: bool
+    reviewer_note: str = Field(default="", max_length=500)
+
+
+class FeedbackItem(BaseModel):
+    id: str
+    title: str
+    text: str
+    url: str
+    model_is_propaganda: bool
+    model_truth_score: int
+    human_is_propaganda: bool
+    agreed_with_model: bool
+    reviewer_note: str
+    exported_for_retrain: bool
+    created_at: str

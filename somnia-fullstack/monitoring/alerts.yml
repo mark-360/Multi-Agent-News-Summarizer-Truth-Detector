@@ -1,0 +1,38 @@
+groups:
+  - name: somnia_mlops_alerts
+    rules:
+      - alert: HighPipelineLatencySLA
+        expr: rate(somnia_pipeline_stage_duration_seconds_sum{stage="total"}[5m]) / rate(somnia_pipeline_stage_duration_seconds_count{stage="total"}[5m]) > 60
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pipeline average latency exceeded 60s SLA"
+          description: "Average end-to-end article analysis latency has stayed above 60 seconds for 2 minutes."
+
+      - alert: HighPipelineFailureRate
+        expr: increase(somnia_pipeline_failures_total[5m]) >= 3
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Repeated pipeline stage failures detected"
+          description: "Three or more pipeline failures occurred within the last 5 minutes."
+
+      - alert: TruthScoreDistributionDrift
+        expr: somnia_drift_truth_score_psi >= 0.25
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Significant truth score prediction drift (PSI >= 0.25)"
+          description: "Predicted truth score distribution shifted significantly relative to baseline; review recent logs or retrain."
+
+      - alert: PropagandaRateDrift
+        expr: somnia_drift_propaganda_rate_delta >= 0.20
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Propaganda verdict rate shifted by >= 20%"
+          description: "Recent propaganda verdict rate diverged substantially from the baseline distribution."
